@@ -24,6 +24,14 @@
     "alias did:webvh update key": {
       "seed": "SHA-256(\"originals-spec test vector seed: alias did:webvh update key\")",
       "multikey": "z6MkfA9gDxT82ja4t5f59P5FD9rAMozpUzVyG3Pv7XBGoRct"
+    },
+    "relative-ids author did:webvh update key": {
+      "seed": "SHA-256(\"originals-spec test vector seed: relative-ids author did:webvh update key\")",
+      "multikey": "z6MkgF3wHUkY1tEtndng1TZNaeF1APXFjFMirKbYUUcPN8ov"
+    },
+    "relative-ids author assertionMethod key-1": {
+      "seed": "SHA-256(\"originals-spec test vector seed: relative-ids author assertionMethod key-1\")",
+      "multikey": "z6MkoyNcc7FpartBfmg3pcYJ3Kh4wE5NLdhFN5xkTJZXgNuf"
     }
   }
 }

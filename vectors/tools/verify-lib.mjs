@@ -84,6 +84,14 @@ export async function checkWebvh(entries, label) {
   return r.didDocument;
 }
 
+// ---------- verification method ids (P5.3) ----------
+// A DID document may write a verification method id, or an assertionMethod
+// reference, as a relative DID URL (`#key-1`); it resolves against the
+// document's `id` (DID Core). Signed state always names the absolute id.
+export const absId = (doc, u) => (typeof u === 'string' && u.startsWith('#') ? doc.id + u : u);
+export const findMethod = (doc, id) => (doc.verificationMethod ?? []).find((v) => absId(doc, v.id) === id);
+export const listsAssertion = (doc, id) => (doc.assertionMethod ?? []).some((a) => absId(doc, typeof a === 'string' ? a : a?.id) === id);
+
 // ---------- did:og asset log under the profile (the checks the vectors exercise) ----------
 export const STATE = ['asset', 'author', 'id', 'operation', 'transitions'];
 export const ASSET_REQ = ['aliases', 'name', 'network', 'resource', 'status'];
@@ -126,8 +134,9 @@ export function checkOgLog(entries, authorDoc, resources, label) {
     ok(entry.proof.length === 1, `${L}: one proof`);
     const p = entry.proof[0];
     ok(p.verificationMethod === s.author.verificationMethod, `${L}: proof verificationMethod is the signer reference's`);
-    const vm = authorDoc.verificationMethod.find((v) => v.id === p.verificationMethod);
-    ok(vm && vm.type === 'Multikey' && vm.controller === authorDoc.id && authorDoc.assertionMethod.includes(vm.id), `${L}: assertionMethod Multikey in the author's DID document`);
+    const vm = findMethod(authorDoc, p.verificationMethod);
+    ok(vm && vm.type === 'Multikey' && vm.controller === authorDoc.id && listsAssertion(authorDoc, p.verificationMethod), `${L}: assertionMethod Multikey in the author's DID document`);
+    if (!vm) return;
     const { proof, ...doc } = entry;
     verifyProof(doc, p, decodeMultikey(vm.publicKeyMultibase), L, { allowCreated: false });
   });

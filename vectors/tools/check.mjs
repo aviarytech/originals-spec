@@ -289,6 +289,24 @@ chain.inscriptions.forEach((x, k) => ok(br.evidence.inputs[k + 1].digest === res
   ok(canonicalLog(gl) === td.decode(read('genesis/did.jsonl')), 'genesis: did.jsonl is the canonical form of its entry, JCS plus LF');
 }
 
+// relative-ids vector (P5.3): the author's DID document writes its key id and
+// assertionMethod reference as `#key-1`; the report must be the same verified one.
+{
+  const rl = parseLines(read('relative-ids/did.jsonl'), 'relative-ids log');
+  const ral = parseLines(read('relative-ids/author/did.jsonl'), 'relative-ids author log');
+  const rdoc = await checkWebvh(ral, 'relative-ids author');
+  ok(rdoc.verificationMethod.every((v) => v.id.startsWith('#')) && rdoc.assertionMethod.every((a) => typeof a === 'string' && a.startsWith('#')), 'relative-ids: the author document uses relative ids only');
+  ok(rl[0].state.author.verificationMethod === `${rdoc.id}#key-1` && rl[0].proof[0].verificationMethod === `${rdoc.id}#key-1`, 'relative-ids: signed state and proof name the absolute id (P5.1, P5.2)');
+  const rv1 = read('relative-ids/resources/v1.md');
+  checkOgLog(rl, rdoc, { [resourceDigest(rv1)]: rv1 }, 'relative-ids');
+  const rev = readJSON('relative-ids/evidence-set.json');
+  ok(rev.inputs.every((x) => x.digest === resourceDigest(read(x.source))), 'relative-ids: evidence-set digests');
+  const derived = await offChainReport({ evidenceSet: rev, log: rl, authorLog: ral, resources: { [resourceDigest(rv1)]: rv1 } });
+  const rr = readJSON('relative-ids/expected-report.json');
+  sameAs(derived, rr, 'relative-ids report: whole report derived from the evidence set (P14.25)'); shape(rr, 'relative-ids report');
+  ok(rr.axes.outcome === 'verified' && rr.entries[0].authority === 'current-key', 'relative-ids report: verified, signed by a current key');
+}
+
 // prior-format fixture: the mainnet acceptance Original of 1 November 2026 (T14-085)
 {
   const PF = join(ROOT, '..', 'prior-format');
