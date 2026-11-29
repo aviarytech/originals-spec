@@ -376,7 +376,23 @@ chain.inscriptions.forEach((x, k) => ok(br.evidence.inputs[k + 1].digest === res
   sameAs(derived, ar, 'anchor-absent report: whole report derived from the evidence set (P14.25)'); shape(ar, 'anchor-absent report');
   ok(!('bitcoin' in ar) && ar.axes.bitcoin === 'not-anchored' && ar.entries[ar.entries.length - 1].status === 'ignored', 'anchor-absent: not anchored, the anchoring entry ignored, no bitcoin member');
 }
-for (const v of ['genesis', 'local', 'missing-resource']) noPrior(readJSON(`${v}/evidence-set.json`), v);
+// deactivated vector: a valid deactivation, and the lifecycle axis (P6.5, P7.18, T7-080)
+{
+  const dev = readJSON('deactivated/evidence-set.json');
+  ok(dev.inputs.every((x) => x.digest === resourceDigest(read(x.source))), 'deactivated: evidence-set digests');
+  const input = (kind) => read(dev.inputs.find((x) => x.kind === kind).source);
+  const res = Object.fromEntries(dev.inputs.filter((x) => x.kind === 'resource').map((x) => { const b = read(x.source); return [resourceDigest(b), b]; }));
+  const log = parseLines(input('log'), 'deactivated log');
+  eq(log.slice(0, 2), localLog, 'deactivated: the local log, then a deactivation of its version 2');
+  ok(log[2].state.operation === 'deactivate' && log[2].parameters.deactivated === true && log[2].state.asset.status === 'deactivated', 'deactivated: parameter, operation and status agree (P6.5)');
+  const derived = await offChainReport({ evidenceSet: dev, log, authorLog: parseLines(input('signer-history'), 'deactivated author log'), resources: res });
+  const dr = readJSON('deactivated/expected-report.json');
+  sameAs(derived, dr, 'deactivated report: whole report derived from the evidence set (P14.25)'); shape(dr, 'deactivated report');
+  ok(dr.axes.lifecycle === 'deactivated' && dr.checkpoint === log[2].versionId, 'deactivated: lifecycle deactivated at the deactivation (P7.18, T7-080)');
+  ok(defaultCheck(dr), 'deactivated: the default check passes; lifecycle is presented, not failed (P7.22, T7-080)');
+}
+for (const v of ['genesis', 'local', 'missing-resource', 'bitcoin', 'anchor-absent']) ok(readJSON(`${v}/expected-report.json`).axes.lifecycle === 'active', `${v}: lifecycle active (P7.18)`);
+for (const v of ['genesis', 'local', 'missing-resource', 'deactivated']) noPrior(readJSON(`${v}/evidence-set.json`), v);
 // T14-101: each diagnostic code carries the one rule P14.25 fixes for it.
 {
   const RULE = {

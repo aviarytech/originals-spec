@@ -100,14 +100,19 @@ export function checkOgLog(entries, authorDoc, resources, label) {
   let anchored = false;
   entries.forEach((entry, i) => {
     const L = `${label} entry ${i + 1}`;
+    const s = entry.state;
+    // A deactivation: the parameter, the operation and the status agree, and nothing follows it (P6.5, P14.1, P14.4).
+    const deactivation = s.operation === 'deactivate';
     if (i > 0) {
       const pk = JSON.stringify(entry.parameters);
-      ok(pk === '{}' || (!entry.state.editor && pk === '{"updateKeys":[]}'), `${L}: parameters {} or, for an author entry, {"updateKeys": []} (P14.1)`);
+      if (deactivation) ok(pk === '{"deactivated":true}' || (!s.editor && pk === '{"deactivated":true,"updateKeys":[]}'), `${L}: a deactivation's parameters are {"deactivated": true} (P14.1, P6.5)`);
+      else ok(pk === '{}' || (!s.editor && pk === '{"updateKeys":[]}'), `${L}: parameters {} or, for an author entry, {"updateKeys": []} (P14.1)`);
     }
-    const s = entry.state;
+    ok(s.asset.status === (deactivation ? 'deactivated' : 'active'), `${L}: status agrees with the operation (P6.5, T6-006)`);
+    if (deactivation) ok(i === entries.length - 1, `${L}: nothing follows a deactivation (P6.5, T6-004)`);
     eq(Object.keys(s).sort(), STATE, `${L}: state members (P14.4)`);
     ok(s.id === did, `${L}: id`);
-    ok(s.operation === (i === 0 ? 'create' : 'update'), `${L}: operation`);
+    ok(s.operation === (i === 0 ? 'create' : deactivation ? 'deactivate' : 'update'), `${L}: operation`);
     eq(s.author, entries[0].state.author, `${L}: author fixed at genesis (P5.8)`);
     const keys = Object.keys(s.asset);
     ok(ASSET_REQ.every((k) => keys.includes(k)) && keys.every((k) => ASSET_REQ.includes(k) || ASSET_OPT.includes(k)), `${L}: asset members (P14.5)`);

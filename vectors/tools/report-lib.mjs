@@ -58,6 +58,9 @@ export const insufficientDepth = (inscriptionId, n) => ({
 });
 
 // The default acceptance check and the transfer check (P7.22), over a report.
+// The lifecycle axis (P7.18): `deactivated` when the entry at the reported checkpoint is a
+// deactivation (P6.5), `active` otherwise, including when there is no checkpoint.
+export const lifecycleOf = (entry) => (entry?.state.asset.status === 'deactivated' ? 'deactivated' : 'active');
 export const defaultCheck = (r) => r.axes.outcome === 'verified' && r.axes.history === 'valid'
   && r.axes.authority === 'current' && ['current', 'valid-as-of'].includes(r.axes.state);
 export const transferCheck = (r) => defaultCheck(r) && r.axes.bitcoin === 'anchored'
@@ -139,6 +142,7 @@ export async function offChainReport({ evidenceSet, log, authorLog, resources })
       identity: history ? 'complete' : 'incomplete',
       authority: labels.every((l, i) => l === 'current-key' || endorsed[i]) ? 'current' : 'historical',
       state: 'valid-as-of', // never `current` off Bitcoin (P7.10)
+      lifecycle: lifecycleOf(log.find((e) => e.versionId === checkpoint)),
       availability: availabilityOf(versions, diagnostics),
       offline: offlineFrom(diagnostics), // derived from the evidence set (P7.21)
       bitcoin: 'not-read',
@@ -197,6 +201,7 @@ export async function anchorAbsentReport({ evidenceSet, log, authorLog, resource
       identity: history ? 'complete' : 'incomplete',
       authority: labels.every((l, i) => l === 'current-key' || endorsed[i]) ? 'current' : 'historical',
       state: 'valid-as-of',
+      lifecycle: lifecycleOf(kept[kept.length - 1]),
       availability: availabilityOf(versions, diagnostics),
       offline: offlineFrom(diagnostics), // the sat is read in full (P7.21)
       bitcoin: 'not-anchored',

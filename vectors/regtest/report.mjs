@@ -12,7 +12,7 @@ import {
   checkChain, checkOgLog, checkWebvh, counts, parseEnvelope, parseLines, resourceDigest, stats,
 } from '../tools/verify-lib.mjs';
 import {
-  TRANSFER_DEPTH, confirmations, insufficientDepth, missingResources, offlineFrom, satReadProblems, sortDiagnostics, unreadInscriptions,
+  TRANSFER_DEPTH, confirmations, insufficientDepth, lifecycleOf, missingResources, offlineFrom, satReadProblems, sortDiagnostics, unreadInscriptions,
 } from '../tools/report-lib.mjs';
 
 const PROFILE = 'og:1.0-draft.1';
@@ -164,7 +164,7 @@ export async function computeReport(evidence) {
       ? { outcome: 'invalid' }
       : {
         outcome: 'verified', binding: 'bound', history: 'valid', identity: 'complete', authority: 'current',
-        state: 'current', availability: missing.length ? 'partial' : 'complete', offline: offlineFrom(diagnostics), bitcoin: 'anchored',
+        state: 'current', lifecycle: lifecycleOf(entries.find((e) => e.versionId === anchor.versionId)), availability: missing.length ? 'partial' : 'complete', offline: offlineFrom(diagnostics), bitcoin: 'anchored',
       },
     entries: entries.map((e, i) => ({
       versionId: e.versionId, status: 'accepted', authority: 'current-key',
@@ -210,7 +210,7 @@ function incompleteReport(evidence, read, ins, entries, gap, problems, before) {
     },
     axes: failed ? { outcome: 'invalid' } : {
       outcome: 'incomplete', binding: 'bound', history: 'valid', identity: 'incomplete', authority: 'current',
-      state: 'none', availability: 'complete', offline: offlineFrom(diagnostics), bitcoin: 'undetermined',
+      state: 'none', lifecycle: 'active', availability: 'complete', offline: offlineFrom(diagnostics), bitcoin: 'undetermined',
     },
     entries: entries.map((e) => ({ versionId: e.versionId, status: 'unchecked' })),
     signers: [],
