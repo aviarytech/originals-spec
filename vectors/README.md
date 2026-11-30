@@ -33,7 +33,7 @@ The Original is "Field notes", a `text/markdown` resource whose genesis names th
 
 ### `relative-ids/`
 
-The same genesis shape by a second did:webvh author, at `relative.example`, whose DID document writes its key as `#key-1` and lists it under assertionMethod as `#key-1`. The entry's signed state and proof name the absolute id. A verifier resolves the relative ids against the document's `id` (P5.3) and reaches the same verified report as for absolute ids: `evidence-set.json` and `expected-report.json`, with the entry's authority `current-key`.
+The same genesis shape by a second did:webvh author, at `relative.example`, whose DID document writes its key as `#key-1` and lists it under assertionMethod as `#key-1`. The entry's signed state and proof name the absolute id. A verifier resolves these same-document fragments, and no other relative form, against the document's `id` (P5.3) and reaches the same verified report as for absolute ids: `evidence-set.json` and `expected-report.json`, with the entry's authority `current-key`.
 
 ### `local/`
 

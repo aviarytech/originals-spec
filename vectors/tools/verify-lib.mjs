@@ -86,9 +86,12 @@ export async function checkWebvh(entries, label) {
 
 // ---------- verification method ids (P5.3) ----------
 // A DID document may write a verification method id, or an assertionMethod
-// reference, as a relative DID URL (`#key-1`); it resolves against the
-// document's `id` (DID Core). Signed state always names the absolute id.
-export const absId = (doc, u) => (typeof u === 'string' && u.startsWith('#') ? doc.id + u : u);
+// reference, as a same-document fragment (`#key-1`: `#` then the fragment, no
+// path or query); it resolves against the document's `id`. No other relative
+// form is resolved, so it matches nothing (P5.3). Signed state always names
+// the absolute id.
+const FRAGMENT = /^#[^#/?\s]+$/;
+export const absId = (doc, u) => (typeof u === 'string' && FRAGMENT.test(u) ? doc.id + u : u);
 export const findMethod = (doc, id) => (doc.verificationMethod ?? []).find((v) => absId(doc, v.id) === id);
 export const listsAssertion = (doc, id) => (doc.assertionMethod ?? []).some((a) => absId(doc, typeof a === 'string' ? a : a?.id) === id);
 

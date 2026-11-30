@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ASSET_OPT, ASSET_REQ, J, STATE, bytesEq, checkChain, checkOgLog, checkPackage, checkWebvh, counts, decodeCbor, decodeMultikey, eq, multihash, ok, parseEnvelope, parseLines, readZip, resourceDigest, sha, stats, td, te, verifyProof,
+  ASSET_OPT, ASSET_REQ, J, STATE, bytesEq, findMethod, listsAssertion, checkChain, checkOgLog, checkPackage, checkWebvh, counts, decodeCbor, decodeMultikey, eq, multihash, ok, parseEnvelope, parseLines, readZip, resourceDigest, sha, stats, td, te, verifyProof,
 } from './verify-lib.mjs';
 import { CODES, TRANSFER_DEPTH, anchorAbsentReport, canonicalLog, defaultCheck, offChainReport, sameReport, satReadProblems, transferCheck, unreadInscriptions, unsupportedReport } from './report-lib.mjs';
 // Whole-report comparison (P14.25): equal as JSON values, ignoring each diagnostic's reason.
@@ -305,6 +305,14 @@ chain.inscriptions.forEach((x, k) => ok(br.evidence.inputs[k + 1].digest === res
   const rr = readJSON('relative-ids/expected-report.json');
   sameAs(derived, rr, 'relative-ids report: whole report derived from the evidence set (P14.25)'); shape(rr, 'relative-ids report');
   ok(rr.axes.outcome === 'verified' && rr.entries[0].authority === 'current-key', 'relative-ids report: verified, signed by a current key');
+  // Only a same-document fragment resolves (P5.3): a path, a query or a bare fragment names no method.
+  const abs = `${rdoc.id}#key-1`;
+  ok(findMethod(rdoc, abs) && listsAssertion(rdoc, abs), 'relative-ids: `#key-1` resolves to the absolute id');
+  const withId = (id) => ({ ...rdoc, verificationMethod: [{ ...rdoc.verificationMethod[0], id }], assertionMethod: [id] });
+  ok(findMethod(withId(abs), abs) && listsAssertion(withId(abs), abs), 'relative-ids: the absolute form gives the same result as the fragment');
+  for (const bad of ['key-1', '/key-1', '/path#key-1', '?service=x#key-1', '#', '#key-1#key-1']) {
+    ok(!findMethod(withId(bad), abs) && !listsAssertion(withId(bad), abs), `relative-ids: ${JSON.stringify(bad)} is not resolved and names no method (P5.3)`);
+  }
 }
 
 // prior-format fixture: the mainnet acceptance Original of 1 November 2026 (T14-085)
