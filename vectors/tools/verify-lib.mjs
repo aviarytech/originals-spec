@@ -84,6 +84,17 @@ export async function checkWebvh(entries, label) {
   return r.didDocument;
 }
 
+// ---------- verification method ids (P5.3) ----------
+// A DID document may write a verification method id, or an assertionMethod
+// reference, as a same-document fragment (`#key-1`: `#` then the fragment, no
+// path or query); it resolves against the document's `id`. No other relative
+// form is resolved, so it matches nothing (P5.3). Signed state always names
+// the absolute id.
+const FRAGMENT = /^#[^#/?\s]+$/;
+export const absId = (doc, u) => (typeof u === 'string' && FRAGMENT.test(u) ? doc.id + u : u);
+export const findMethod = (doc, id) => (doc.verificationMethod ?? []).find((v) => absId(doc, v.id) === id);
+export const listsAssertion = (doc, id) => (doc.assertionMethod ?? []).some((a) => absId(doc, typeof a === 'string' ? a : a?.id) === id);
+
 // Every version of a did:webvh log, by versionId: the document each prefix resolves to.
 // An entry is checked against the version it names, never only the newest (P5.3).
 export async function webvhVersions(entries, label) {
@@ -145,8 +156,9 @@ export function checkOgLog(entries, author, resources, label) {
     const authorDoc = author instanceof Map ? author.get(s.author.versionId) : author;
     ok(!!authorDoc, `${L}: names a version of the author DID that the author log contains (P5.3)`);
     if (!authorDoc) return;
-    const vm = authorDoc.verificationMethod.find((v) => v.id === p.verificationMethod);
-    ok(vm && vm.type === 'Multikey' && vm.controller === authorDoc.id && authorDoc.assertionMethod.includes(vm.id), `${L}: assertionMethod Multikey in the author's DID document`);
+    const vm = findMethod(authorDoc, p.verificationMethod);
+    ok(vm && vm.type === 'Multikey' && vm.controller === authorDoc.id && listsAssertion(authorDoc, p.verificationMethod), `${L}: assertionMethod Multikey in the author's DID document`);
+    if (!vm) return;
     const { proof, ...doc } = entry;
     verifyProof(doc, p, decodeMultikey(vm.publicKeyMultibase), L, { allowCreated: false });
   });

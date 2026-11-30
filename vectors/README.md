@@ -31,6 +31,10 @@ The Original is "Field notes", a `text/markdown` resource whose genesis names th
 | 3′ | author | a competing entry 3 with the same parent, refused by the host |
 | 4 | author | anchoring entry: adds `did:btco:reg:1234567890`, `body` `full` (P9.10, P9.17) |
 
+### `relative-ids/`
+
+The same genesis shape by a second did:webvh author, at `relative.example`, whose DID document writes its key as `#key-1` and lists it under assertionMethod as `#key-1`. The entry's signed state and proof name the absolute id. A verifier resolves these same-document fragments, and no other relative form, against the document's `id` (P5.3) and reaches the same verified report as for absolute ids: `evidence-set.json` and `expected-report.json`, with the entry's authority `current-key`.
+
 ### `local/`
 
 Covers entries 1–2.

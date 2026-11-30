@@ -61,5 +61,24 @@ expect('mediaType change with no transition (P14.6)', true,
 expect('size change with the digest unchanged, no bytes supplied (P14.6)', true,
   () => checkOgLog([g, update({ asset: { ...g.state.asset, resource: desc('text/markdown', 999) }, transitions: [] })], v1only, {}, 'm'));
 
+// Fragment ids (P5.3) with a later rotation: the entry checks at the version it names, never only the newest.
+{
+  const FT = 'did:webvh:{SCID}:fragments.example';
+  const f1 = genesis({ versionId: '{SCID}', versionTime: '2026-01-01T00:00:00Z',
+    parameters: { method: 'did:webvh:1.0', scid: '{SCID}', updateKeys: [updateKey.multikey] },
+    state: { '@context': ['https://www.w3.org/ns/did/v1', 'https://w3id.org/security/multikey/v1'], id: FT,
+      verificationMethod: [{ id: '#key-1', type: 'Multikey', controller: FT, publicKeyMultibase: key1.multikey }], assertionMethod: ['#key-1'] } }, webvhSigner(updateKey)).entry;
+  const FD = f1.state.id;
+  const f2 = next(f1, { versionTime: '2026-01-02T12:00:00Z', parameters: {}, state: { ...f1.state,
+    verificationMethod: [{ id: '#key-2', type: 'Multikey', controller: FD, publicKeyMultibase: key2.multikey }], assertionMethod: ['#key-2'] } }, webvhSigner(updateKey));
+  const fVersions = await webvhVersions([f1, f2], 'mutation fragment author');
+  const fref = { did: FD, verificationMethod: `${FD}#key-1`, versionId: f1.versionId };
+  const fg = genesis({ versionId: '{SCID}', versionTime: '2026-01-02T00:00:00Z', parameters: { method: 'og:1.0-draft.1', scid: '{SCID}', updateKeys: [] },
+    state: { id: 'did:og:{SCID}', operation: 'create', author: fref, asset: { name: 'x', status: 'active', network: 'regtest', resource: desc(), aliases: [] }, transitions: [{ from: null, to: digest(body) }] } }, sign(key1, fref)).entry;
+  expect('fragment ids: entry by #key-1 at the v1 it names, after rotation to #key-2 (P5.3, T7-005)', false, () => checkOgLog([fg], fVersions, res, 'm'));
+  expect('fragment ids: the same entry checked only against the newest version (P5.3)', true, () => checkOgLog([fg], fVersions.get(f2.versionId), res, 'm'));
+  expect('fragment ids: a path-relative id is not resolved (P5.3)', true, () => checkOgLog([fg], new Map([[f1.versionId, { ...fVersions.get(f1.versionId), verificationMethod: [{ ...fVersions.get(f1.versionId).verificationMethod[0], id: '/x#key-1' }] }]]), res, 'm'));
+}
+
 console.log(`${checks} mutation checks, ${failures} failures`);
 process.exit(failures ? 1 : 0);
