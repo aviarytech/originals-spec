@@ -32,6 +32,18 @@
     "relative-ids author assertionMethod key-1": {
       "seed": "SHA-256(\"originals-spec test vector seed: relative-ids author assertionMethod key-1\")",
       "multikey": "z6MkoyNcc7FpartBfmg3pcYJ3Kh4wE5NLdhFN5xkTJZXgNuf"
+    },
+    "relative-ids-rotated author did:webvh update key": {
+      "seed": "SHA-256(\"originals-spec test vector seed: relative-ids-rotated author did:webvh update key\")",
+      "multikey": "z6MksK7QqMYxoXqqXQYcfDmASmMUMrpxXeghEutL7Nd3qa6t"
+    },
+    "relative-ids-rotated author key-1": {
+      "seed": "SHA-256(\"originals-spec test vector seed: relative-ids-rotated author key-1\")",
+      "multikey": "z6MkoWMSJRLVR8NnSzFLGVmkhVhkzDVD3rXdRVrBHMTR3teT"
+    },
+    "relative-ids-rotated author key-2": {
+      "seed": "SHA-256(\"originals-spec test vector seed: relative-ids-rotated author key-2\")",
+      "multikey": "z6MkkFGYZDvZoj6PVU3woQjfYpGeHW9r19qMP6E6CT6t2RBn"
     }
   }
 }

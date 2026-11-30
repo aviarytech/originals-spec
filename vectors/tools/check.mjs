@@ -6,7 +6,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  ASSET_OPT, ASSET_REQ, J, STATE, bytesEq, findMethod, listsAssertion, checkChain, checkOgLog, checkPackage, checkWebvh, counts, decodeCbor, decodeMultikey, eq, multihash, ok, parseEnvelope, parseLines, readZip, resourceDigest, sha, stats, td, te, verifyProof,
+  ASSET_OPT, ASSET_REQ, J, STATE, bytesEq, checkChain, checkOgLog, checkPackage, checkWebvh, webvhVersions, findMethod, listsAssertion, counts, decodeCbor, decodeMultikey, eq, multihash, ok, parseEnvelope, parseLines, readZip, resourceDigest, sha, stats, td, te, verifyProof,
 } from './verify-lib.mjs';
 import { CODES, TRANSFER_DEPTH, anchorAbsentReport, canonicalLog, defaultCheck, offChainReport, sameReport, satReadProblems, transferCheck, unreadInscriptions, unsupportedReport } from './report-lib.mjs';
 // Whole-report comparison (P14.25): equal as JSON values, ignoring each diagnostic's reason.
@@ -27,13 +27,14 @@ const readJSON = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
 // ======================= run =======================
 const authorEntries = parseLines(read('local/author/did.jsonl'), 'author log');
 const authorDoc = await checkWebvh(authorEntries, 'author did:webvh');
+const authorVersions = await webvhVersions(authorEntries, 'author did:webvh');
 ok(authorDoc.verificationMethod[0].publicKeyMultibase !== authorEntries[0].parameters.updateKeys[0], 'author: signing key is not an updateKey (P5.3)');
 
 // local
 const v1 = read('local/resources/v1.md'), v2 = read('local/resources/v2.md');
 const resources = { [resourceDigest(v1)]: v1, [resourceDigest(v2)]: v2 };
 const localLog = parseLines(read('local/asset/did.jsonl'), 'local asset log');
-const { did: OG } = checkOgLog(localLog, authorDoc, resources, 'local');
+const { did: OG } = checkOgLog(localLog, authorVersions, resources, 'local');
 const zipBytes = read('local/package/evidence.zip');
 const zfiles = readZip(zipBytes);
 const lp = checkPackage(zfiles, OG, 'local package');
@@ -61,7 +62,7 @@ ok(aliasDoc.alsoKnownAs?.includes(OG), 'alias: DID document lists the did:og (P3
 const walk = (d) => readdirSync(d).flatMap((n) => statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]);
 const servedPkg = Object.fromEntries(walk(join(ROOT, 'hosted/served/originals')).map((p) => [relative(join(ROOT, 'hosted/served/originals'), p), new Uint8Array(readFileSync(p))]));
 const hp = checkPackage(servedPkg, OG, 'hosted package');
-checkOgLog(hp.log, authorDoc, resources, 'hosted');
+checkOgLog(hp.log, authorVersions, resources, 'hosted');
 ok(hp.log[2].state.asset.aliases.includes(aliasDoc.id), 'hosted: entry 3 lists the alias, completing P3.6');
 const ex = readJSON('hosted/exchanges.json');
 const reqEntry = (k) => JSON.parse(ex.exchanges[k].request.entry);
@@ -72,7 +73,7 @@ ok(hp.log[1].versionId === head, 'hosted: initial head is entry 2');
   // Parent of an entry = predecessor versionId: recompute from its hash input.
   const parentOk = (e, parent) => { const { proof, ...x } = e; return multihash(J({ ...x, versionId: parent })) === e.versionId.split('-')[1]; };
   ok(parentOk(e3, head) && ex.exchanges[0].response.result === 'accepted', 'hosted: entry 3 extends the head and is accepted');
-  checkOgLog([...hp.log.slice(0, 2), stale], authorDoc, resources, 'hosted stale candidate');
+  checkOgLog([...hp.log.slice(0, 2), stale], authorVersions, resources, 'hosted stale candidate');
   head = e3.versionId;
   ok(parentOk(stale, ex.initialHead) && !parentOk(stale, head) && ex.exchanges[1].response.result === 'stale-parent' && ex.exchanges[1].response.head === head, 'hosted: stale candidate refused with the head');
   ok(ex.exchanges[2].request.entry === ex.exchanges[0].request.entry && ex.exchanges[2].response.result === 'already-accepted', 'hosted: byte-identical resubmission already accepted');
@@ -129,7 +130,7 @@ parts.forEach((p, k) => {
 });
 ok(parts[0].body === null && parts[0].contentType === null, 'bitcoin: only the final part has a body or content type (P9.32)');
 const inscribed = parts.flatMap((p) => p.metadata.entries);
-checkOgLog(inscribed, authorDoc, resources, 'bitcoin');
+checkOgLog(inscribed, authorVersions, resources, 'bitcoin');
 const last = inscribed[inscribed.length - 1];
 ok(last.state.asset.body === 'full' && parts[1].contentType === last.state.asset.resource.mediaType, 'bitcoin: body mode full and content type (P9.17)');
 ok(resourceDigest(parts[1].body) === last.state.asset.resource.digest, 'bitcoin: body is the exact resource version');
@@ -258,7 +259,7 @@ chain.inscriptions.forEach((x, k) => ok(br.evidence.inputs[k + 1].digest === res
   const gl = parseLines(read('genesis/did.jsonl'), 'genesis log');
   ok(gl.length === 1, 'genesis: one entry');
   const ge = gl[0];
-  checkOgLog(gl, authorDoc, { [resourceDigest(v1)]: read('genesis/resources/v1.md') }, 'genesis');
+  checkOgLog(gl, authorVersions, { [resourceDigest(v1)]: read('genesis/resources/v1.md') }, 'genesis');
   eq(ge, localLog[0], 'genesis: the same entry as local entry 1');
   const scid = ge.parameters.scid;
   // P14.28 verification steps, written out independently of checkChain.
@@ -287,6 +288,27 @@ chain.inscriptions.forEach((x, k) => ok(br.evidence.inputs[k + 1].digest === res
   ok(gr.axes.offline === 'self-contained', 'genesis report: a complete loose evidence set is self-contained (P7.21, T7-067)');
   // Writer comparison: canonical entry bytes, JCS plus LF (P14.2, P14.3).
   ok(canonicalLog(gl) === td.decode(read('genesis/did.jsonl')), 'genesis: did.jsonl is the canonical form of its entry, JCS plus LF');
+}
+
+// relative-ids-rotated vector (P5.3, P7.20): fragment and absolute ids mixed, the entry at its named
+// older author version, the key rotated later. The historical signature verifies; it is not current.
+{
+  const rl = parseLines(read('relative-ids-rotated/did.jsonl'), 'relative-ids-rotated log');
+  const ral = parseLines(read('relative-ids-rotated/author/did.jsonl'), 'relative-ids-rotated author log');
+  const versions = await webvhVersions(ral, 'relative-ids-rotated author');
+  const [d1, d2] = [versions.get(ral[0].versionId), versions.get(ral[1].versionId)];
+  const k1 = `${d1.id}#key-1`, k2 = `${d2.id}#key-2`;
+  ok(d1.verificationMethod[0].id === '#key-1' && d1.assertionMethod[0] === k1 && d2.verificationMethod[0].id === k2 && d2.assertionMethod[0] === '#key-2', 'relative-ids-rotated: v1 and v2 each mix a fragment and an absolute id');
+  ok(findMethod(d1, k1) && listsAssertion(d1, k1) && findMethod(d2, k2) && listsAssertion(d2, k2), 'relative-ids-rotated: fragment and absolute forms resolve to the same ids');
+  ok(rl[0].state.author.versionId === ral[0].versionId && !findMethod(d2, k1) && !listsAssertion(d2, k1), 'relative-ids-rotated: the entry names v1; key-1 is gone at v2');
+  const rv1 = read('relative-ids-rotated/resources/v1.md');
+  checkOgLog(rl, versions, { [resourceDigest(rv1)]: rv1 }, 'relative-ids-rotated');
+  const rev = readJSON('relative-ids-rotated/evidence-set.json');
+  ok(rev.inputs.every((x) => x.digest === resourceDigest(read(x.source))), 'relative-ids-rotated: evidence-set digests');
+  const derived = await offChainReport({ evidenceSet: rev, log: rl, authorLog: ral, resources: { [resourceDigest(rv1)]: rv1 } });
+  const rr = readJSON('relative-ids-rotated/expected-report.json');
+  sameAs(derived, rr, 'relative-ids-rotated report: whole report derived from the evidence set (P14.25)'); shape(rr, 'relative-ids-rotated report');
+  ok(rr.axes.outcome === 'verified' && rr.axes.authority === 'historical' && rr.entries[0].authority === 'key-removed-since', 'relative-ids-rotated report: verified, but signed by a key removed since, not current');
 }
 
 // relative-ids vector (P5.3): the author's DID document writes its key id and
