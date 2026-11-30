@@ -217,7 +217,7 @@ async function main() {
     reads.push({
       id, envelope: new Uint8Array(script.subarray(at)), height: info.height, txIndex, inscriptionIndex: Number(idx),
       sat: info.sat, metaprotocol: info.metaprotocol ?? null, contentType: info.content_type ?? null,
-      holder: output.address ?? null, number: info.number, charms: info.charms,
+      holder: output.address ?? null, outpoint: info.satpoint.split(':').slice(0, 2).join(':'), number: info.number, charms: info.charms,
     });
   }
   // The evidence set: what ord read, as a sat-read input and one inscription
@@ -225,9 +225,10 @@ async function main() {
   // positions come from the reads above and confirmations from the tip.
   if (reads.some((x) => x.sat !== SAT)) throw new Error('ord placed an inscription on another sat');
   const ordered = [...reads].sort((a, b) => a.height - b.height || a.txIndex - b.txIndex || a.inscriptionIndex - b.inscriptionIndex);
-  const holderRead = ordered.length ? ordered[ordered.length - 1].holder : null;
+  const lastRead = ordered.length ? ordered[ordered.length - 1] : null;
+  const holderRead = lastRead?.holder ?? null;
   const satRead = {
-    network: 'regtest', sat: SAT, tip, complete: true, holder: holderRead === null ? null : { address: holderRead },
+    network: 'regtest', sat: SAT, tip, complete: true, holder: holderRead === null ? null : { address: holderRead, outpoint: lastRead.outpoint },
     inscriptions: ordered.map((x) => ({ id: x.id, height: x.height, txIndex: x.txIndex, inscriptionIndex: x.inscriptionIndex, confirmations: tip.height - x.height + 1 })),
   };
   const satReadBytes = new TextEncoder().encode(JSON.stringify(satRead, null, 2) + '\n');
@@ -245,7 +246,7 @@ async function main() {
   // ---------- Compare with the vector's expected report ----------
   // Only chain-dependent values are substituted: the sat and its did:btco
   // alias, the anchoring entry (it names the sat), inscription ids, part 2's
-  // envelope digest, block heights, the tip and the holder's address.
+  // envelope digest, block heights, the tip and the holder's address and outpoint.
   const expected = vjson('bitcoin/expected-report.json');
   const chain = vjson('bitcoin/chain.json');
   const vRead = vjson('bitcoin/sat-read.json');
@@ -256,7 +257,8 @@ async function main() {
     .replaceAll(chain.inscriptions[0].id, `${r1id}i0`)
     .replaceAll(chain.inscriptions[1].id, `${r2id}i0`)
     .replaceAll(resourceDigest(env2Estimate), resourceDigest(env2))
-    .replaceAll(vRead.holder.address, holderAddr);
+    .replaceAll(vRead.holder.address, holderAddr)
+    .replaceAll(vRead.holder.outpoint, lastRead.outpoint);
   const want = JSON.parse(text);
   want.evidence.tip = tip;
   // The sat-read input's bytes name the real sat, ids, heights and tip.
