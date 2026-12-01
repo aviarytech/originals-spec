@@ -4,7 +4,7 @@ All requirements here are proposed. A conformance claim needs a named, pinned Or
 
 ### Proposed minimum test matrix
 
-The matrix has 460 rows, grouped by the section of the first rule each tests. Every row has:
+The matrix has 461 rows, grouped by the section of the first rule each tests. Every row has:
 
 - an **ID**, `T<section>-<number>`. IDs are stable: a row keeps its ID when rows are added or moved, a new row takes the next unused number in its section, and the number of a removed row is never reused. Fixtures and reports cite rows by ID. Retired IDs: T9-110, T9-137, T9-138 and T9-139 (22 November 2026, when comparison against a prior result was removed), T9-069, T9-071 and T9-072 (22 November 2026, when inscribed signer histories were removed, D22), and T9-070 and T14-027 (22 November 2026, whose rows D22 had given new content, now at T9-144 and T14-105);
 - an **actor**: a *verifier* (including a resolver or reader), a *writer* (the part of the SDK that makes entries, packages, carriers and inscriptions), a *host* (P6.7, P9.7, P14.11) or the *SDK* as a whole, including its signing display and storage;
@@ -35,7 +35,7 @@ Rows that concern only the experimental additions are in their own document, wit
 | T3-015 | verifier | Bitcoin fixture with an independent method-valid did:btco document on the same sat, at a fixed method-supported version; repeat with only the Originals inscriptions | In the first case method resolution returns the sat’s own document; in the second it reports no DID document. With complete Originals evidence, lookup yields the same `did:og` in both cases | P3.5, P3.8, P3.9, P9.31, P9.34 |
 | T3-016 | verifier | Either alias, with an unavailable exact method version but enough evidence to locate the Original independently | Method resolution reports why it cannot return the requested version. It does not fall back to the alias’s latest document or to any `did:og` document | P3.9 |
 
-For T3-014, use the `hosted/` vector’s served alias log, asset log and signer evidence. For T3-015, use the `bitcoin/` vector as the Originals-only case. For the coexistence case, extend the sat fixture with a separate valid sat DID inscription and consistent chain evidence. Use a network supported by the pinned did:btco implementation for the method-resolution leg; P9.10’s profile network prefixes do not confer support on external DID resolvers. Select the sat DID version under that method separately from the Original’s asset checkpoint.
+For T3-014, use the `hosted/` vector’s served alias log, asset log and signer evidence. T3-015 and its BTCO exact-version control in T3-016 run in `vectors/tools/check-btco-lookup.mjs` with a synthetic mainnet index read and the pinned did:btco v0.2.0 document shape [S26]. A fixture-scoped method adapter checks the versioned DID document while the Originals report checker verifies an independently selected signed publication. This does not query a live Bitcoin index or test a deployed BTCO resolver. Use a network supported by the pinned did:btco implementation for the method-resolution leg; P9.10’s profile network prefixes do not confer support on external DID resolvers.
 
 #### The resource (§4)
 
@@ -327,7 +327,8 @@ For T3-014, use the `hosted/` vector’s served alias log, asset log and signer 
 | T9-066 | verifier | Entry whose `aliases` list a did:btco DID with no `body`; `body` `preview` with no `preview`; or `preview` with `body` `full` or `none` | Rejected | P9.30, P14.5 |
 | T9-067 | writer, verifier | Entry before any did:btco alias carrying `body` | Rejected; a writer never writes it | P9.30, P14.5 |
 | T9-068 | verifier | Inscription whose last entry signs `body` `none`, with a body / `body` `full`, with no body or with the preview as its body | Rejected | P9.17 |
-| T9-073 | writer | Writer inscribing an entry whose key the newest version of its signer’s DID that it has verified no longer lists, or that it has verified as deactivated | Refused | P9.33 |
+| T9-073 | writer | Writer inscribing an entry it is publishing (the anchoring entry, or a later publication’s entry) whose key the newest version of its signer’s DID that it has verified no longer lists, or that it has verified as deactivated | Refused | P9.33 |
+| T9-154 | writer | Anchoring publication whose entries before the anchoring entry include one signed with a key that the newest verified version of its signer’s DID no longer lists, the anchoring entry signed with a key that version lists | The writer classifies each carried entry before publication. The earlier entry is shown to the author, labelled `key-removed-since`; inscribed once the author confirms, and refused without that confirmation; the anchoring entry is not refused | P9.33, P9.15, P7.9, P7.19, P7.20 |
 | T9-074 | verifier | Verifier relying on an index of Originals inscriptions that it trusts, which lists no competing anchoring publication for the `did:og` through block N | May report uniqueness as established through block N, naming the index; never beyond it | P9.16 |
 | T9-075 | verifier | Verifier with no index of Originals inscriptions | Uniqueness not established; holder `provisional` | P9.16 |
 | T9-076 | verifier | Earlier anchoring publication naming a signer version that Bitcoin does not evidence, and a later valid anchoring publication on another sat | The earlier one is not an anchor; the later one is | P9.16 |
@@ -521,14 +522,14 @@ For T3-014, use the `hosted/` vector’s served alias log, asset log and signer 
 Each core rule and the number of rows that test it. Every core rule has at least one row. A rule number counts as covered when one row tests one of its requirements; P9.15, P9.17 and P14.13 each bundle many requirements, and their rows test each table row, body mode and limit separately.
 
 - Section 2: P2.1 (2), P2.2 (1), P2.3 (1).
-- Section 3: P3.1 (2), P3.2 (2), P3.3 (4), P3.4 (1), P3.5 (4), P3.6 (4), P3.7 (1), P3.8 (2), P3.9 (4).
+- Section 3: P3.1 (2), P3.2 (3), P3.3 (4), P3.4 (1), P3.5 (5), P3.6 (5), P3.7 (1), P3.8 (4), P3.9 (4).
 - Section 4: P4.1 (2), P4.2 (2), P4.3 (1), P4.4 (5), P4.5 (1), P4.6 (2).
 - Section 5: P5.1 (2), P5.2 (2), P5.3 (10), P5.4 (2), P5.5 (2), P5.6 (5), P5.7 (3), P5.8 (6), P5.9 (2), P5.10 (2), P5.11 (3), P5.12 (2), P5.13 (20), P5.14 (9), P5.15 (6), P5.16 (9), P5.17 (3), P5.18 (8).
 - Section 6: P6.1 (1), P6.2 (1), P6.3 (1), P6.4 (1), P6.5 (9), P6.6 (6), P6.7 (6), P6.8 (3), P6.9 (13).
-- Section 7: P7.1 (4), P7.2 (1), P7.3 (1), P7.4 (7), P7.5 (8), P7.6 (1), P7.7 (5), P7.8 (9), P7.9 (4), P7.10 (2), P7.11 (1), P7.12 (5), P7.13 (7), P7.14 (8), P7.15 (6), P7.16 (4), P7.17 (16), P7.18 (9), P7.19 (9), P7.20 (11), P7.21 (9), P7.22 (15), P7.23 (1).
+- Section 7: P7.1 (4), P7.2 (1), P7.3 (1), P7.4 (7), P7.5 (8), P7.6 (1), P7.7 (5), P7.8 (11), P7.9 (5), P7.10 (2), P7.11 (1), P7.12 (5), P7.13 (7), P7.14 (8), P7.15 (6), P7.16 (4), P7.17 (17), P7.18 (9), P7.19 (10), P7.20 (12), P7.21 (9), P7.22 (15), P7.23 (1).
 - Section 8: P8.1 (1), P8.2 (1), P8.3 (2), P8.4 (2), P8.5 (14).
-- Section 9: P9.1 (1), P9.2 (2), P9.3 (1), P9.4 (1), P9.5 (9), P9.6 (3), P9.7 (3), P9.8 (1), P9.9 (1), P9.10 (15), P9.11 (4), P9.12 (8), P9.13 (9), P9.14 (1), P9.15 (41), P9.16 (15), P9.17 (25), P9.18 (15), P9.30 (27), P9.31 (10), P9.32 (7), P9.33 (30), P9.34 (6), P9.35 (5), P9.36 (5).
-- Section 14: P14.1 (12), P14.2 (4), P14.3 (10), P14.4 (11), P14.5 (11), P14.6 (6), P14.7 (3), P14.8 (8), P14.9 (3), P14.10 (11), P14.11 (2), P14.12 (21), P14.13 (18), P14.14 (6), P14.15 (4), P14.16 (15), P14.17 (9), P14.25 (25), P14.26 (7), P14.27 (3), P14.28 (3), P14.29 (3).
+- Section 9: P9.1 (1), P9.2 (2), P9.3 (1), P9.4 (1), P9.5 (9), P9.6 (3), P9.7 (3), P9.8 (1), P9.9 (1), P9.10 (15), P9.11 (4), P9.12 (8), P9.13 (9), P9.14 (1), P9.15 (42), P9.16 (16), P9.17 (25), P9.18 (15), P9.30 (27), P9.31 (11), P9.32 (7), P9.33 (32), P9.34 (7), P9.35 (5), P9.36 (5).
+- Section 14: P14.1 (12), P14.2 (4), P14.3 (10), P14.4 (11), P14.5 (11), P14.6 (6), P14.7 (3), P14.8 (8), P14.9 (3), P14.10 (11), P14.11 (2), P14.12 (21), P14.13 (18), P14.14 (6), P14.15 (4), P14.16 (15), P14.17 (9), P14.25 (26), P14.26 (7), P14.27 (3), P14.28 (3), P14.29 (3).
 
 Not covered, because the requirement is out of the core: the read-authorization rules, signer sets, parent Originals and scopes, whose rows moved with them to the additions; the limit on nested parents; the read request’s member set and challenge entropy, which the additions define.
 
