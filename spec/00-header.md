@@ -3,21 +3,25 @@ Originals Protocol
 
 **Specification Status:** [[badge: Editor’s Draft 0.1]]
 
-**Date:** 15 October 2026 · First review draft · Protocol and SDK design
+**Date:** 21 November 2026 · Review draft · Protocol and SDK design
 
 **Latest Draft:**
   [https://aviarytech.github.io/originals-spec](https://aviarytech.github.io/originals-spec)
 
 Depends On:
 ~ [VH-Log](https://swcurran.github.io/VH-Log/next/), the Verifiable History Log mechanism ([source](https://github.com/swcurran/VH-Log))
-~ [did:vh](https://swcurran.github.io/didvh/next/): each Original is a did:vh log under the Originals extension, which relies on the proposed [did:vh extension mechanism](https://github.com/swcurran/didvh/pull/3) ([source](https://github.com/swcurran/didvh))
+
+Defines:
+~ `did:og`, the Originals DID method: each Original is a `did:og:<SCID>` whose log format is defined here, with the entry shape of VH Log and did:vh
 
 Profiles:
 ~ [did:webvh](https://github.com/decentralized-identity/didwebvh), for an Original’s web alias and for author DIDs
 ~ did:btco, for an anchored Original’s Bitcoin alias and for author DIDs
+~ [did:vh](https://identity.foundation/didvh/), the standalone method derived from did:webvh, for author and editor DIDs only
 
 Related Specifications:
 ~ [Experimental did:webvh on VH-Log](https://github.com/decentralized-identity/didwebvh/pull/302)
+~ [Experimental additions](additions/index.html): signer sets, parent Originals, scoped grants and read authorization, which are not part of `did:og` 1.0
 
 Editors:
 ~ Brian Richter ([Aviary Tech](https://aviary.tech))
@@ -32,6 +36,6 @@ Participate:
 
 Originals preserves the identifiable, signed history of one digital resource, such as a photograph or a document, and its versions, and lets its author create, edit, verify and publish it. That history is built on Verifiable History (VH).
 
-Each change has one signature: the author, or an editor the author has granted, signs the VH entry with a key bound to their own DID. Asset logs have no witnesses: off Bitcoin an Original’s ordering is claimed only, and anchoring it on Bitcoin orders its entries on the anchoring sat and gives it a provisional owner. The anchoring sat carries the complete log, so Bitcoin alone verifies it, and each inscription’s body is the Original’s resource at that version, so the sat shows the current version; earlier uninscribed versions are not needed for that, and only the DID history of a did:vh or did:webvh signer, author or editor, is still fetched from elsewhere. Bitcoin does not prove that no competing anchor exists on another sat.
+Each signer signs the VH entry with a key bound to their own DID: the author, or an editor the author has granted. Asset logs have no witnesses: off Bitcoin an Original’s ordering is claimed only, and anchoring it on Bitcoin orders its entries on the anchoring sat and gives it a provisional holder. The anchoring sat carries the complete log, so Bitcoin supplies the publication and anchoring evidence, and the history of every did:btco signer, which is on its own sat; verifying a did:vh or did:webvh signer also requires its resolved DID log, as separate evidence that is not inscribed, checked at the version each entry names (P9.18, P9.33). Each inscription’s body is, as its entry signs, a small preview of the Original’s resource at that version, the version itself, or nothing, so the sat shows the current version or its preview; versions not inscribed in full are not needed for the log to verify. Bitcoin alone does not prove that no competing anchor exists on another sat; an index of Originals inscriptions can show that none exists through a given block.
 
-This is a protocol and SDK design for review, not a finalized standard or an implementation. Numbered rules such as [P5.3](#p5.3) are proposed requirements; [D1](#d1)–[D7](#d7) record decisions, taken and open.
+This is a protocol and SDK design for review, not a finalized standard or an implementation. Each Original is a `did:og`, its own DID method, whose log format section 14 defines; the method value is `og:1.0-draft.1` (P14.1). Numbered rules such as [P5.3](#p5.3) are proposed requirements; [D1](#d1)–[D22](#d22) record decisions, taken and open.
