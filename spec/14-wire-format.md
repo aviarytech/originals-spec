@@ -130,7 +130,7 @@ The SDK measures entry size in UTF-16 code units of the re-serialised entry and 
 
 ### Shared-host saves
 
-A shared host (P6.7) needs no particular transport. As a guide, the SDK submits `{original, entry, resources, identities}`, where `entry` is the exact line, and the host answers with a `result`: `accepted` or `already-accepted` with the checkpoint and head, `stale-parent` with the head, or `rejected` with the `rule` the entry fails and a `reason`, as `{result: "rejected", rule, reason}`, for a submission whose parent is the head but which does not verify (a bad proof, a change outside a grant, a refusal under P7.20, or resource bytes that do not match). Over HTTP, the four answers are `201`, `200`, `409` and `422` (provisional, 22 November 2026).
+A shared host (P6.7) needs no particular transport. As a guide, the SDK submits `{original, entry, resources, identities}`, where `entry` is the exact line, and the host answers with a `result`: `accepted` or `already-accepted` with the checkpoint and head, `stale-parent` with the head, or `rejected` with the `rule` the entry fails and a `reason`, as `{result: "rejected", rule, reason}`, for a submission whose parent is the head but which does not verify (a bad proof, a change outside a grant, a refusal under P7.20, or resource bytes that do not match). A head-matching submission refused under P6.7 for historical authority also uses `rejected`, with `rule` set to `P6.7` and a reason identifying the historical-authority label. Over HTTP, the four answers are `201`, `200`, `409` and `422` (provisional, 22 November 2026).
 
 ### Carried log (proposed)
 

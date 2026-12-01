@@ -8,6 +8,7 @@ import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { resolveDIDFromLog } from 'didwebvh-ts';
 import { checkBtcoLookupCoexistence } from './check-btco-lookup.mjs';
+import { checkHostedRetiredKey } from './check-hosted-retired-key.mjs';
 import {
   ASSET_OPT, ASSET_REQ, J, STATE, bytesEq, checkChain, checkOgLog, checkBundle, checkWebvh, webvhVersions, findMethod, listsAssertion, counts, decodeCbor, decodeMultikey, eq, multihash, ok, parseEnvelope, parseLines, readZip, resourceDigest, sha, stats, td, te, verifyProof,
 } from './verify-lib.mjs';
@@ -26,6 +27,18 @@ import { computeReport, legacySignersAllowed } from '../regtest/report.mjs';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'og-1.0-draft.1');
 const read = (p) => new Uint8Array(readFileSync(join(ROOT, p)));
 const readJSON = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
+
+{
+  const base = 'relative-ids-rotated';
+  const bytes = read(`${base}/resources/v1.md`);
+  await checkHostedRetiredKey({
+    evidenceSet: readJSON(`${base}/evidence-set.json`),
+    log: parseLines(read(`${base}/did.jsonl`), 'retired-key fixture asset log'),
+    signerLog: parseLines(read(`${base}/author/did.jsonl`), 'retired-key fixture signer log'),
+    resources: { [resourceDigest(bytes)]: bytes },
+  });
+}
+
 
 // ======================= run =======================
 const authorEntries = parseLines(read('local/author/did.jsonl'), 'author log');
