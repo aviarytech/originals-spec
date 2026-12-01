@@ -111,7 +111,7 @@ export const ASSET_OPT = ['body', 'editors', 'metadata', 'preview'];
 // `author` is the author DID's versions by versionId (webvhVersions), so each entry is
 // checked at the version it names (P5.3), or one document when the caller has already
 // resolved the one version every entry names (the regtest gate).
-export function checkOgLog(entries, author, resources, label) {
+export function checkOgLog(entries, author, resources, label, network = 'regtest') {
   const scid = checkChain(entries, label);
   const did = `did:og:${scid}`;
   eq(entries[0].parameters, { method: 'og:1.0-draft.1', scid, updateKeys: [] }, `${label}: genesis parameters, updateKeys [] (P14.1)`);
@@ -136,10 +136,13 @@ export function checkOgLog(entries, author, resources, label) {
     if (i > 0) ok(versionNumber(s.author.versionId) >= versionNumber(entries[i - 1].state.author.versionId), `${L}: author version not older than the previous entry's (P5.8, T5-012)`);
     const keys = Object.keys(s.asset);
     ok(ASSET_REQ.every((k) => keys.includes(k)) && keys.every((k) => ASSET_REQ.includes(k) || ASSET_OPT.includes(k)), `${L}: asset members (P14.5)`);
-    ok(s.asset.network === 'regtest' && s.asset.network === entries[0].state.asset.network, `${L}: network fixed (P9.34)`);
+    ok(s.asset.network === network && s.asset.network === entries[0].state.asset.network, `${L}: network fixed (P9.34)`);
     const btco = s.asset.aliases.filter((a) => a.startsWith('did:btco:'));
     ok(('body' in s.asset) === (btco.length > 0), `${L}: body present exactly with a did:btco alias (P14.5)`);
-    if (btco.length) { ok(/^did:btco:reg:(0|[1-9][0-9]{0,15})$/.test(btco[0]), `${L}: did:btco alias names the genesis network (P9.10)`); anchored = true; }
+    if (btco.length) {
+      const prefix = { mainnet: '', regtest: 'reg:', signet: 'sig:', testnet: 'test:' }[network];
+      const alias = prefix === undefined ? null : new RegExp(`^did:btco:${prefix}(0|[1-9][0-9]{0,15})$`);
+      ok(alias?.test(btco[0]), `${L}: did:btco alias names the genesis network (P9.10)`); anchored = true; }
     // One transition exactly when the digest or the mediaType changes; `to` equals `from` when only the mediaType does (P14.4, P14.6).
     const prev = i ? entries[i - 1].state.asset.resource : null;
     const d = s.asset.resource.digest;

@@ -128,7 +128,7 @@ export async function computeReport(evidence) {
   if (anchor.state.asset.body === 'full' && resourceDigest(final.p.body ?? new Uint8Array()) !== anchor.state.asset.resource.digest) fail('body is not the signed full version');
   if (anchor.state.asset.body === 'full' && final.p.contentType !== anchor.state.asset.resource.mediaType) fail('content type is not the version\'s mediaType');
 
-  const { did } = authorDoc ? checkOgLog(entries, authorDoc, resources, 'regtest') : { did: null };
+  const { did } = authorDoc ? checkOgLog(entries, authorDoc, resources, 'bitcoin publication', evidence.network) : { did: null };
 
   // Binding to the sat and network (P9.10, P9.34).
   const btco = `did:btco:${NETWORK_PREFIX[evidence.network]}${read.sat}`;
