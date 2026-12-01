@@ -12,7 +12,7 @@ import { checkHostedRetiredKey } from './check-hosted-retired-key.mjs';
 import {
   ASSET_OPT, ASSET_REQ, J, STATE, bytesEq, checkChain, checkOgLog, checkBundle, checkWebvh, webvhVersions, findMethod, listsAssertion, counts, decodeCbor, decodeMultikey, eq, multihash, ok, parseEnvelope, parseLines, readZip, resourceDigest, sha, stats, td, te, verifyProof,
 } from './verify-lib.mjs';
-import { CODES, TRANSFER_DEPTH, anchorAbsentReport, canonicalLog, defaultCheck, lifecycleAt, offChainReport, sameReport, satReadProblems, signerSatsWithHolder, transferCheck, unreadInscriptions, unsupportedReport } from './report-lib.mjs';
+import { CODES, TRANSFER_DEPTH, anchorAbsentReport, canonicalLog, defaultCheck, holderFromOrdOutput, lifecycleAt, offChainReport, sameReport, satReadProblems, signerSatsWithHolder, transferCheck, unreadInscriptions, unsupportedReport } from './report-lib.mjs';
 // Whole-report comparison (P14.25): equal as JSON values, ignoring each diagnostic's reason.
 const sameAs = (derived, expected, msg) => ok(sameReport(derived, expected), `${msg}: ${JSON.stringify(derived)} != ${JSON.stringify(expected)}`);
 // P14.25 shape: diagnostics; no manifest-style missing or dependencies, and no
@@ -214,8 +214,26 @@ chain.inscriptions.forEach((x, k) => ok(br.evidence.inputs[k + 1].digest === res
   eq(Object.keys(br.bitcoin.holder).sort(), ['address', 'outpoint', 'uniqueness'], 'bitcoin report: holder members (P14.25)');
   ok(br.bitcoin.holder.outpoint === bsr.holder.outpoint, 'bitcoin report: the holder outpoint is the sat-read\'s (T14-108)');
   ok(satReadProblems({ ...bsr, holder: { address: bsr.holder.address } }, bev.network, bev.tip).some((q) => q.includes('outpoint')), 'sat-read: a holder with no outpoint is caught (T14-108)');
-  for (const bad of [bsr.holder.outpoint.toUpperCase(), bsr.holder.outpoint.replace(/:0$/, ':01'), bsr.holder.outpoint.slice(2)])
+  for (const bad of [bsr.holder.outpoint.toUpperCase(), bsr.holder.outpoint.replace(/:0$/, ':01'), bsr.holder.outpoint.slice(2), bsr.holder.outpoint + '\n', bsr.holder.outpoint.replace(/:0$/, ':4294967296'), `${'0'.repeat(64)}:0`])
     ok(satReadProblems({ ...bsr, holder: { ...bsr.holder, outpoint: bad } }, bev.network, bev.tip).length > 0, `sat-read: outpoint ${bad.slice(-8)} is caught (T14-108)`);
+  const withHolder = (holder) => {
+    const evidence = btcEvidence();
+    return computeReport({ ...evidence, satRead: { ...evidence.satRead, bytes: te.encode(JSON.stringify({ ...bsr, holder })) } });
+  };
+  const id = bsr.inscriptions.at(-1).id;
+  const outpoint = bsr.holder.outpoint;
+  const indexedOutput = { address: null, outpoint, spent: false, inscriptions: [id], sat_ranges: [[bsr.sat, bsr.sat + 1]] };
+  const indexedHolder = holderFromOrdOutput(outpoint, id, bsr.sat, indexedOutput);
+  eq(indexedHolder, { address: null, outpoint }, 'ord holder: a corroborated unspent outpoint survives an undecoded address');
+  eq(holderFromOrdOutput(outpoint, id, bsr.sat, { ...indexedOutput, spent: true }), null, 'ord holder: spent output is not a current holder');
+  eq(holderFromOrdOutput(outpoint, id, bsr.sat, { ...indexedOutput, inscriptions: [] }), null, 'ord holder: an uncorroborated inscription is not a current holder');
+  eq(holderFromOrdOutput(outpoint, id, bsr.sat, { ...indexedOutput, sat_ranges: [[bsr.sat - 1, bsr.sat]] }), null, 'ord holder: sat-range end is exclusive');
+  const undecoded = await withHolder(indexedHolder);
+  eq(undecoded.bitcoin.holder, { ...br.bitcoin.holder, address: null }, 'holder: undecoded address preserves the validated outpoint (T14-108 b)');
+  const unestablished = await withHolder(null);
+  eq(unestablished.bitcoin.holder, { ...br.bitcoin.holder, address: null, outpoint: null }, 'holder: no current output yields null address and outpoint (T14-108 c)');
+  ok(defaultCheck(undecoded) && transferCheck(undecoded), 'holder: undecoded address does not fail either publication-history check (T14-108 b)');
+  ok(defaultCheck(unestablished) && transferCheck(unestablished), 'holder: unknown output does not fail either publication-history check (T14-108 c)');
   // T9-155: an earlier claim on sat Y whose named author version no log holds.
   const author = br.signers[0];
   const y = {

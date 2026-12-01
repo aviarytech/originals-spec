@@ -27,6 +27,20 @@ export const CODES = [
 export const SAT_READ_MEMBERS = ['complete', 'holder', 'inscriptions', 'network', 'sat', 'tip'];
 // The output that holds a sat: lowercase txid, a colon, vout with no leading zeros (P14.25, D24).
 export const OUTPOINT = /^[0-9a-f]{64}:(0|[1-9][0-9]*)$/;
+export function isCanonicalOutpoint(value) {
+  const match = typeof value === 'string' && OUTPOINT.exec(value);
+  return Boolean(match && match[0] === value && !value.startsWith('0'.repeat(64) + ':') && Number(match[1]) <= 0xffffffff);
+}
+// Regtest ord adapter: an address is optional; the output response must
+// corroborate the inscription's current satpoint and be unspent.
+export function holderFromOrdOutput(outpoint, inscription, sat, output) {
+  if (!isCanonicalOutpoint(outpoint) || output?.outpoint !== outpoint || output.spent !== false ||
+      !Array.isArray(output.inscriptions) || !output.inscriptions.includes(inscription) ||
+      !Number.isSafeInteger(sat) || sat < 0 || !Array.isArray(output.sat_ranges) ||
+      !output.sat_ranges.some((range) => Array.isArray(range) && range.length === 2 &&
+        range.every(Number.isSafeInteger) && range[0] >= 0 && range[0] <= sat && sat < range[1])) return null;
+  return { address: typeof output.address === 'string' ? output.address : null, outpoint };
+}
 const ITEM_MEMBERS = ['confirmations', 'height', 'id', 'inscriptionIndex', 'txIndex'];
 export function satReadProblems(r, network, tip) {
   const out = [];
@@ -37,7 +51,10 @@ export function satReadProblems(r, network, tip) {
   if (!Number.isSafeInteger(r.sat) || r.sat < 0) out.push('sat is not a sat number');
   if (typeof r.complete !== 'boolean') out.push('complete is not a boolean');
   if (r.holder !== null && (typeof r.holder !== 'object' || Object.keys(r.holder).sort().join() !== 'address,outpoint')) out.push('holder is not {address, outpoint} or null');
-  else if (r.holder !== null && !OUTPOINT.test(r.holder.outpoint)) out.push('holder outpoint is not <txid>:<vout>');
+  else if (r.holder !== null) {
+    if (r.holder.address !== null && typeof r.holder.address !== 'string') out.push('holder address is not a string or null');
+    if (!isCanonicalOutpoint(r.holder.outpoint)) out.push('holder outpoint is not a canonical <txid>:<vout>');
+  }
   if (!Array.isArray(r.inscriptions)) return [...out, 'inscriptions is not an array'];
   let prev = null;
   for (const x of r.inscriptions) {
