@@ -12,7 +12,7 @@ import {
   checkChain, checkOgLog, checkWebvh, counts, parseEnvelope, parseLines, resourceDigest, stats,
 } from '../tools/verify-lib.mjs';
 import {
-  TRANSFER_DEPTH, confirmations, insufficientDepth, lifecycleOf, missingResources, offlineFrom, satReadProblems, sortDiagnostics, unreadInscriptions,
+  TRANSFER_DEPTH, confirmations, insufficientDepth, lifecycleAt, missingResources, offlineFrom, satReadProblems, sortDiagnostics, unreadInscriptions,
 } from '../tools/report-lib.mjs';
 
 const PROFILE = 'og:1.0-draft.1';
@@ -150,8 +150,10 @@ export async function computeReport(evidence) {
   const depth = confs < TRANSFER_DEPTH ? [insufficientDepth(parts[0].x.id, confs)] : [];
   const diagnostics = sortDiagnostics([...missing, ...depth]);
 
+  // This one-publication harness cannot select a later publication. Its selected checkpoint is the anchor.
+  const checkpoint = anchor.versionId;
   return {
-    type: 'OriginalsVerificationReport', profile: PROFILE, original: did, checkpoint: anchor.versionId,
+    type: 'OriginalsVerificationReport', profile: PROFILE, original: did, checkpoint,
     evidence: {
       inputs: [
         { kind: 'sat-read', source: evidence.satRead.source, digest: resourceDigest(evidence.satRead.bytes) },
@@ -164,7 +166,7 @@ export async function computeReport(evidence) {
       ? { outcome: 'invalid' }
       : {
         outcome: 'verified', binding: 'bound', history: 'valid', identity: 'complete', authority: 'current',
-        state: 'current', lifecycle: lifecycleOf(entries.find((e) => e.versionId === anchor.versionId)), availability: missing.length ? 'partial' : 'complete', offline: offlineFrom(diagnostics), bitcoin: 'anchored',
+        state: 'current', lifecycle: lifecycleAt(entries, checkpoint), availability: missing.length ? 'partial' : 'complete', offline: offlineFrom(diagnostics), bitcoin: 'anchored',
       },
     entries: entries.map((e, i) => ({
       versionId: e.versionId, status: 'accepted', authority: 'current-key',

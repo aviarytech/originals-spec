@@ -4,7 +4,7 @@
 // author, author entries only, no did:btco signers off Bitcoin. Anything the
 // vectors don't exercise is reported `invalid` rather than guessed at, so a
 // vector that needs more fails the check instead of passing by accident.
-import { checkOgLog, checkWebvh, resourceDigest, stats, J, td } from './verify-lib.mjs';
+import { checkOgLog, checkWebvh, webvhVersions, listsAssertion, resourceDigest, stats, J, td } from './verify-lib.mjs';
 
 export const PROFILE = 'og:1.0-draft.1';
 
@@ -61,6 +61,7 @@ export const insufficientDepth = (inscriptionId, n) => ({
 // The lifecycle axis (P7.18): `deactivated` when the entry at the reported checkpoint is a
 // deactivation (P6.5), `active` otherwise, including when there is no checkpoint.
 export const lifecycleOf = (entry) => (entry?.state.asset.status === 'deactivated' ? 'deactivated' : 'active');
+export const lifecycleAt = (entries, checkpoint) => lifecycleOf(entries.find((entry) => entry.versionId === checkpoint));
 export const defaultCheck = (r) => r.axes.outcome === 'verified' && r.axes.history === 'valid'
   && r.axes.authority === 'current' && ['current', 'valid-as-of'].includes(r.axes.state);
 export const transferCheck = (r) => defaultCheck(r) && r.axes.bitcoin === 'anchored'
@@ -107,7 +108,7 @@ export async function offChainReport({ evidenceSet, log, authorLog, resources })
   const before = stats().failures;
   const problems = [];
   const authorDoc = await checkWebvh(authorLog, 'report: author history');
-  const { did, anchored } = checkOgLog(log, authorDoc, resources, 'report');
+  const { did, anchored } = checkOgLog(log, await webvhVersions(authorLog, 'report: author history'), resources, 'report');
   if (anchored) problems.push('an anchored log is outside the off-Bitcoin report');
   if (log.some((e) => e.state.editor)) problems.push('editor entries are outside what this deriver covers');
   if (evidenceSet.original !== did) problems.push('evidence set names another did:og');
@@ -116,7 +117,7 @@ export async function offChainReport({ evidenceSet, log, authorLog, resources })
   for (const p of problems) console.error('FAIL report:', p);
 
   const latestAuthor = authorDoc; // didwebvh-ts resolves to the latest version
-  const authority = (e) => (latestAuthor.assertionMethod.includes(e.proof[0].verificationMethod) ? 'current-key' : 'key-removed-since');
+  const authority = (e) => (listsAssertion(latestAuthor, e.proof[0].verificationMethod) ? 'current-key' : 'key-removed-since');
   const labels = log.map(authority);
   // P7.20: endorsed when a later accepted author entry on the branch is current-key.
   const endorsed = log.map((_, i) => log.slice(i + 1).some((x, k) => !x.state.editor && labels[i + 1 + k] === 'current-key'));
@@ -142,7 +143,7 @@ export async function offChainReport({ evidenceSet, log, authorLog, resources })
       identity: history ? 'complete' : 'incomplete',
       authority: labels.every((l, i) => l === 'current-key' || endorsed[i]) ? 'current' : 'historical',
       state: 'valid-as-of', // never `current` off Bitcoin (P7.10)
-      lifecycle: lifecycleOf(log.find((e) => e.versionId === checkpoint)),
+      lifecycle: lifecycleAt(log, checkpoint),
       availability: availabilityOf(versions, diagnostics),
       offline: offlineFrom(diagnostics), // derived from the evidence set (P7.21)
       bitcoin: 'not-read',
@@ -166,7 +167,7 @@ export async function anchorAbsentReport({ evidenceSet, log, authorLog, resource
   const before = stats().failures;
   const problems = [];
   const authorDoc = await checkWebvh(authorLog, 'anchor-absent report: author history');
-  const { did } = checkOgLog(log, authorDoc, resources, 'anchor-absent report');
+  const { did } = checkOgLog(log, await webvhVersions(authorLog, 'anchor-absent report: author history'), resources, 'anchor-absent report');
   const prefix = { mainnet: '', signet: 'sig:', testnet: 'test:', regtest: 'reg:' }[satRead.network];
   const btco = `did:btco:${prefix}${satRead.sat}`;
   const anchorAt = log.findIndex((e) => e.state.asset.aliases.includes(btco));
@@ -182,7 +183,7 @@ export async function anchorAbsentReport({ evidenceSet, log, authorLog, resource
 
   const kept = log.slice(0, anchorAt);
   const checkpoint = kept[kept.length - 1].versionId;
-  const labels = kept.map((e) => (authorDoc.assertionMethod.includes(e.proof[0].verificationMethod) ? 'current-key' : 'key-removed-since'));
+  const labels = kept.map((e) => (listsAssertion(authorDoc, e.proof[0].verificationMethod) ? 'current-key' : 'key-removed-since'));
   const endorsed = kept.map((_, i) => kept.slice(i + 1).some((x, k) => !x.state.editor && labels[i + 1 + k] === 'current-key'));
   const { versions, diagnostics: missing } = missingResources(kept, resources);
   const history = evidenceSet.signerHistories.find((h) => h.did === log[0].state.author.did);
