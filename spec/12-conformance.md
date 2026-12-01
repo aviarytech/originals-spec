@@ -517,7 +517,7 @@ For T3-014, use the `hosted/` vector’s served alias log, asset log and signer 
 | T14-105 | verifier | Resolved did:vh or did:webvh signer log above the P14.13 limit on versions of one signer DID | The limit enforced: `history` `limit-exceeded`, and no entry naming a version beyond it accepted | P14.13, P7.7, P9.33 |
 | T14-106 | verifier | Originals inscription whose metadata has a `signers` member, on regtest, signet or testnet, or on mainnet in a block above height 977,150 | The metadata invalid and the publication rejected, as for any other unknown member | P14.12 |
 | T14-107 | verifier | Evidence set holding a did:webvh signer’s log resolved from its URL, and another inside a bundle | The first a `signer-history` input whose source is the URL; the second part of the `bundle` input, with source `bundle`; each recorded with its DID and the time obtained | P14.25, P7.17 |
-| T14-108 | verifier | Archive laid out as P14.10 fixes it, whose manifest is `originals-evidence.json` with `format` `originals-evidence/0.1`, as written before D23 | Rejected; as an evidence-set input, `input-unusable`, and nothing inside it used | P14.10, P14.25 |
+| T14-109 | verifier | Archive laid out as P14.10 fixes it, whose manifest is `originals-evidence.json` with `format` `originals-evidence/0.1`, as written before D23 | Rejected; as an evidence-set input, `input-unusable`, and nothing inside it used | P14.10, P14.25 |
 
 ### Coverage
 

@@ -41,12 +41,12 @@ const { did: OG } = checkOgLog(localLog, authorVersions, resources, 'local');
 const zipBytes = read('local/bundle/bundle.zip');
 const zfiles = readZip(zipBytes);
 const lp = checkBundle(zfiles, OG, 'local bundle');
-// T14-108: the same valid signed material in the retired container format
+// T14-109: the same valid signed material in the retired container format
 // does not supply evidence; failure occurs at the manifest boundary.
 const { ['originals-bundle.json']: currentManifest, ...legacyFiles } = zfiles;
 legacyFiles['originals-evidence.json'] = J({ ...JSON.parse(td.decode(currentManifest)), format: 'originals-evidence/0.1' });
 assert.throws(() => checkBundle(legacyFiles, OG, 'legacy ZIP'), /missing originals-bundle\.json/);
-ok(true, 'T14-108: retired manifest name is rejected before reading the log');
+ok(true, 'T14-109: retired manifest name is rejected before reading the log');
 ok(bytesEq(zfiles['asset/did.jsonl'], read('local/asset/did.jsonl')), 'local: bundle log equals asset/did.jsonl');
 ok(bytesEq(zfiles['originals-bundle.json'], read('local/bundle/originals-bundle.json')), 'local: manifest file equals the bundled one');
 eq(lp.authorLog, authorEntries, 'local: bundled author log');
