@@ -12,7 +12,7 @@ import { checkHostedRetiredKey } from './check-hosted-retired-key.mjs';
 import {
   ASSET_OPT, ASSET_REQ, J, STATE, bytesEq, checkChain, checkOgLog, checkBundle, checkWebvh, webvhVersions, findMethod, listsAssertion, counts, decodeCbor, decodeMultikey, eq, multihash, ok, parseEnvelope, parseLines, readZip, resourceDigest, sha, stats, td, te, verifyProof,
 } from './verify-lib.mjs';
-import { CODES, TRANSFER_DEPTH, anchorAbsentReport, canonicalLog, defaultCheck, lifecycleAt, offChainReport, sameReport, satReadProblems, transferCheck, unreadInscriptions, unsupportedReport } from './report-lib.mjs';
+import { CODES, TRANSFER_DEPTH, anchorAbsentReport, canonicalLog, defaultCheck, holderFromOrdOutput, lifecycleAt, offChainReport, sameReport, satReadProblems, signerSatsWithHolder, transferCheck, unreadInscriptions, unsupportedReport } from './report-lib.mjs';
 // Whole-report comparison (P14.25): equal as JSON values, ignoring each diagnostic's reason.
 const sameAs = (derived, expected, msg) => ok(sameReport(derived, expected), `${msg}: ${JSON.stringify(derived)} != ${JSON.stringify(expected)}`);
 // P14.25 shape: diagnostics; no manifest-style missing or dependencies, and no
@@ -206,6 +206,54 @@ chain.inscriptions.forEach((x, k) => ok(br.evidence.inputs[k + 1].digest === res
   const enough = await at(TRANSFER_DEPTH);
   ok(!enough.diagnostics.some((d) => d.code === 'insufficient-depth') && transferCheck(enough), 'depth: at exactly 6 confirmations the transfer check passes (T7-072)');
   shape(shallow, 'depth report');
+}
+
+// Holder outpoint and undecided earlier anchors (P14.25, P9.16, P7.22; D24).
+{
+  eq(Object.keys(br.bitcoin).sort(), ['conflictingAnchors', 'holder', 'sat', 'undecidedEarlierAnchors', 'unverifiable', 'waiting'], 'bitcoin report: bitcoin members (P14.25)');
+  eq(Object.keys(br.bitcoin.holder).sort(), ['address', 'outpoint', 'uniqueness'], 'bitcoin report: holder members (P14.25)');
+  ok(br.bitcoin.holder.outpoint === bsr.holder.outpoint, 'bitcoin report: the holder outpoint is the sat-read\'s (T14-108)');
+  ok(satReadProblems({ ...bsr, holder: { address: bsr.holder.address } }, bev.network, bev.tip).some((q) => q.includes('outpoint')), 'sat-read: a holder with no outpoint is caught (T14-108)');
+  for (const bad of [bsr.holder.outpoint.toUpperCase(), bsr.holder.outpoint.replace(/:0$/, ':01'), bsr.holder.outpoint.slice(2), bsr.holder.outpoint + '\n', bsr.holder.outpoint.replace(/:0$/, ':4294967296'), `${'0'.repeat(64)}:0`])
+    ok(satReadProblems({ ...bsr, holder: { ...bsr.holder, outpoint: bad } }, bev.network, bev.tip).length > 0, `sat-read: outpoint ${bad.slice(-8)} is caught (T14-108)`);
+  const withHolder = (holder) => {
+    const evidence = btcEvidence();
+    return computeReport({ ...evidence, satRead: { ...evidence.satRead, bytes: te.encode(JSON.stringify({ ...bsr, holder })) } });
+  };
+  const id = bsr.inscriptions.at(-1).id;
+  const outpoint = bsr.holder.outpoint;
+  const indexedOutput = { address: null, outpoint, spent: false, inscriptions: [id], sat_ranges: [[bsr.sat, bsr.sat + 1]] };
+  const indexedHolder = holderFromOrdOutput(outpoint, id, bsr.sat, indexedOutput);
+  eq(indexedHolder, { address: null, outpoint }, 'ord holder: a corroborated unspent outpoint survives an undecoded address');
+  eq(holderFromOrdOutput(outpoint, id, bsr.sat, { ...indexedOutput, spent: true }), null, 'ord holder: spent output is not a current holder');
+  eq(holderFromOrdOutput(outpoint, id, bsr.sat, { ...indexedOutput, inscriptions: [] }), null, 'ord holder: an uncorroborated inscription is not a current holder');
+  eq(holderFromOrdOutput(outpoint, id, bsr.sat, { ...indexedOutput, sat_ranges: [[bsr.sat - 1, bsr.sat]] }), null, 'ord holder: sat-range end is exclusive');
+  const undecoded = await withHolder(indexedHolder);
+  eq(undecoded.bitcoin.holder, { ...br.bitcoin.holder, address: null }, 'holder: undecoded address preserves the validated outpoint (T14-108 b)');
+  const unestablished = await withHolder(null);
+  eq(unestablished.bitcoin.holder, { ...br.bitcoin.holder, address: null, outpoint: null }, 'holder: no current output yields null address and outpoint (T14-108 c)');
+  ok(defaultCheck(undecoded) && transferCheck(undecoded), 'holder: undecoded address does not fail either publication-history check (T14-108 b)');
+  ok(defaultCheck(unestablished) && transferCheck(unestablished), 'holder: unknown output does not fail either publication-history check (T14-108 c)');
+  // T9-155: an earlier claim on sat Y whose named author version no log holds.
+  const author = br.signers[0];
+  const y = {
+    inscription: `${'7'.repeat(64)}i0`, sat: 'did:btco:reg:5000000000',
+    missing: [{ kind: 'signer', id: author.did, versionId: `2-${'Q'.repeat(46)}` }],
+  };
+  const clouded = { ...br, bitcoin: { ...br.bitcoin, undecidedEarlierAnchors: [y] } };
+  ok(defaultCheck(clouded) && !transferCheck(clouded), 'undecided earlier anchor: the default check passes and the transfer check fails (T9-145, T9-155)');
+  ok(!clouded.diagnostics.some((d) => d.item.id === y.inscription), 'undecided earlier anchor: no diagnostic for it (T9-145)');
+}
+// A did:btco signer's sat in the anchoring sat's output (P5.13; T5-064).
+{
+  const signer = 'did:btco:reg:6000000000';
+  const read = (outpoint) => ({ ...bsr, sat: 6000000000, inscriptions: [], holder: { address: bsr.holder.address, outpoint } });
+  const shared = signerSatsWithHolder(bsr, [{ did: signer, read: read(bsr.holder.outpoint) }]);
+  ok(shared.length === 1 && shared[0].code === 'signer-sat-with-holder' && shared[0].rule === 'P5.13' && shared[0].item.kind === 'sat' && shared[0].item.id === signer, 'shared output: one signer-sat-with-holder diagnostic naming the DID (T5-064 a)');
+  ok(CODES.includes('signer-sat-with-holder'), 'shared output: the code is in the closed list (P14.25)');
+  const flagged = { ...br, diagnostics: [...br.diagnostics, ...shared] };
+  ok(defaultCheck(flagged) && transferCheck(flagged), 'shared output: neither check fails on it (T5-064 a, P7.22)');
+  eq(signerSatsWithHolder(bsr, [{ did: signer, read: read(bsr.holder.outpoint.replace(/:0$/, ':1')) }]), [], 'shared output: the same address in another output is not flagged (T5-064 b)');
 }
 
 // CBOR member order (P14.12; T14-097, T14-098): the vector's envelopes are a
@@ -494,7 +542,7 @@ for (const v of ['genesis', 'local', 'missing-resource', 'deactivated']) noPrior
     'target-missing': ['P3.2'], 'resource-missing': ['P7.4'], 'resource-mismatch': ['P7.4'], 'signer-history-missing': ['P5.6'],
     'signer-version-missing': ['P7.8'], 'proof-unchecked': ['P7.19'], 'anchoring-sat-not-read': ['P7.14', 'P9.17', 'P9.10'],
     'signer-sat-not-read': ['P9.35'], 'inscription-unverifiable': ['P9.15'], 'publication-waiting': ['P9.36'],
-    'input-unusable': ['P7.17'], 'insufficient-depth': ['P7.22'],
+    'input-unusable': ['P7.17'], 'insufficient-depth': ['P7.22'], 'signer-sat-with-holder': ['P5.13'],
   };
   eq(Object.keys(RULE).sort(), CODES.filter((c) => c !== 'entry-rejected').sort(), 'diagnostics: every code but entry-rejected has a fixed rule (P14.25)');
   for (const v of ['genesis', 'local', 'missing-resource', 'bitcoin', 'anchor-absent']) {

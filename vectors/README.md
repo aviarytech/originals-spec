@@ -59,7 +59,7 @@ Covers entries 1–2.
 
 This vector is **synthetic**. No regtest chain produced these transactions or blocks; the txids, tip hash and holder address are SHA-256 hashes of labels.
 
-- `sat-read.json`: the index read of the anchoring sat at the tip, a `sat-read` evidence input in P14.25's form: the network, sat, tip, `complete`, the holder, and each inscription's height, transaction index, inscription index and confirmations.
+- `sat-read.json`: the index read of the anchoring sat at the tip, a `sat-read` evidence input in P14.25's form: the network, sat, tip, `complete`, the holder with the outpoint holding the sat (part 2's reveal, output 0), and each inscription's height, transaction index, inscription index and confirmations.
 - `chain.json`: fixture plumbing only. It says where each inscription's envelope bytes are; the report depends on nothing in it (T14-102).
 - `inscriptions/part-{1,2}.envelope.bin`: the two Originals inscriptions of the anchoring publication. Each is the ord envelope, from `OP_FALSE OP_IF` to `OP_ENDIF`, with its fields in ord 0.29.1's order (P14.12). Only one inscription would exceed 350,000 bytes, so the publication is in two parts (P9.32):
   - Part 1 carries entries 1–3. It has no body. Neither part carries signer DID history: metadata is `{entries, part}` (P14.12, D22).
@@ -67,7 +67,7 @@ This vector is **synthetic**. No regtest chain produced these transactions or bl
 - `inscriptions/part-{1,2}.metadata.cbor`: each part's metadata. This is the concatenation of its tag-5 pushes.
 - `author/did.jsonl`: the author's did:webvh log as resolving the DID returned it from `https://author.example/.well-known/did.jsonl` (P9.33, P8.5). `resolved.json` is fixture plumbing that says where that response's bytes are.
 - `evidence-set.json`: the P9.18 evidence set: the `sat-read` input and one `inscription` input per envelope, at the stated network and tip, and the resolved author log as a `signer-history` input with its URL and the time it was obtained (P7.17).
-- `expected-report.json`: the report. `state` is `current` and `bitcoin` is `anchored`, with the holder `provisional`. The author's `source` is the resolution URL, with `obtained`, and freshness `not-established`; each entry is checked at the author version it names (P9.15). `availability` is `partial`, because version 1's bytes are not on Bitcoin, and `offline` is `needs-external`, derived from the one `resource-missing` diagnostic for version 1; the sat itself is read in full, so it is not a dependency (P7.21).
+- `expected-report.json`: the report. `state` is `current` and `bitcoin` is `anchored`, with the holder `provisional` at the sat-read's outpoint, and no conflicting or undecided earlier anchor. The author's `source` is the resolution URL, with `obtained`, and freshness `not-established`; each entry is checked at the author version it names (P9.15). `availability` is `partial`, because version 1's bytes are not on Bitcoin, and `offline` is `needs-external`, derived from the one `resource-missing` diagnostic for version 1; the sat itself is read in full, so it is not a dependency (P7.21).
 
 ### `missing-resource/`
 
@@ -89,7 +89,9 @@ Also **synthetic**. The same Original's anchored log, as a copy, with the anchor
 
 These cases are derived by `tools/check.mjs` from the `bitcoin/` vector, with no files of their own:
 
-- **`sat-read` form** (P14.25; T14-099, T14-100): a read whose confirmations disagree with the tip, that has an extra member or that names another network is caught as unusable, and an inscription the read lists with no `inscription` input is unread.
+- **`sat-read` form** (P14.25; T14-099, T14-100): a read whose confirmations disagree with the tip, that has an extra member or that names another network is caught as unusable, and an inscription the read lists with no `inscription` input is unread. A holder with no `outpoint`, or one not `<txid>:<vout>` in lowercase with no leading zeros, is caught too, and the report's holder carries the read's outpoint (T14-108).
+- **Undecided earlier anchor** (P9.16, P7.22; T9-145, T9-155; D24): the expected report with one item in `bitcoin.undecidedEarlierAnchors`, an earlier claim on another sat whose named author version is missing, passes the default check and fails the transfer check, with no diagnostic for it. The report deriver reads the anchoring sat only, so it is a report-level case, not a two-sat vector.
+- **Shared output** (P5.13; T5-064; D24): a did:btco signer's `sat-read` with the anchoring sat's holder outpoint gives one `signer-sat-with-holder` diagnostic, rule `P5.13`, which fails neither check; the same address in another output gives none.
 - **Diagnostic rules** (P14.25; T14-101): every diagnostic in the expected reports carries the one rule P14.25 fixes for its code.
 - **A `signers` member** (P14.12; T14-103, T14-106, T14-003): part 1's metadata re-encoded with a `signers` member, as inscriptions written before D22 carry, here one naming a forged version, makes the report `invalid`, because a reader ignores `signers` only in an inscription on mainnet at height 977,150 or lower and this vector is on regtest; re-encoded with any other unknown member, the report is `invalid` too. The mainnet bound itself is checked on the verifier's `legacySignersAllowed` (977,150 allowed, 977,151 and every other network not).
 - **Missing resolved log** (P9.33; T9-140): the `bitcoin/` evidence set without the author's log gives `outcome` and `identity` `incomplete`, `bitcoin` `undetermined`, a `signer-history-missing` diagnostic and no accepted entry.

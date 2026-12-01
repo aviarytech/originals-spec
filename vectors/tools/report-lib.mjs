@@ -20,10 +20,27 @@ export const CODES = [
   'target-missing', 'resource-missing', 'resource-mismatch', 'signer-history-missing', 'signer-version-missing',
   'proof-unchecked', 'entry-rejected', 'anchoring-sat-not-read', 'signer-sat-not-read',
   'inscription-unverifiable', 'publication-waiting', 'input-unusable', 'insufficient-depth',
+  'signer-sat-with-holder',
 ];
 // A `sat-read` evidence input (P14.25): exactly these members, at the evidence
 // set's network and tip, each inscription's confirmations derived from the tip.
 export const SAT_READ_MEMBERS = ['complete', 'holder', 'inscriptions', 'network', 'sat', 'tip'];
+// The output that holds a sat: lowercase txid, a colon, vout with no leading zeros (P14.25, D24).
+export const OUTPOINT = /^[0-9a-f]{64}:(0|[1-9][0-9]*)$/;
+export function isCanonicalOutpoint(value) {
+  const match = typeof value === 'string' && OUTPOINT.exec(value);
+  return Boolean(match && match[0] === value && !value.startsWith('0'.repeat(64) + ':') && Number(match[1]) <= 0xffffffff);
+}
+// Regtest ord adapter: an address is optional; the output response must
+// corroborate the inscription's current satpoint and be unspent.
+export function holderFromOrdOutput(outpoint, inscription, sat, output) {
+  if (!isCanonicalOutpoint(outpoint) || output?.outpoint !== outpoint || output.spent !== false ||
+      !Array.isArray(output.inscriptions) || !output.inscriptions.includes(inscription) ||
+      !Number.isSafeInteger(sat) || sat < 0 || !Array.isArray(output.sat_ranges) ||
+      !output.sat_ranges.some((range) => Array.isArray(range) && range.length === 2 &&
+        range.every(Number.isSafeInteger) && range[0] >= 0 && range[0] <= sat && sat < range[1])) return null;
+  return { address: typeof output.address === 'string' ? output.address : null, outpoint };
+}
 const ITEM_MEMBERS = ['confirmations', 'height', 'id', 'inscriptionIndex', 'txIndex'];
 export function satReadProblems(r, network, tip) {
   const out = [];
@@ -33,7 +50,11 @@ export function satReadProblems(r, network, tip) {
   if (JSON.stringify(r.tip) !== JSON.stringify(tip)) out.push('tip differs from the evidence set');
   if (!Number.isSafeInteger(r.sat) || r.sat < 0) out.push('sat is not a sat number');
   if (typeof r.complete !== 'boolean') out.push('complete is not a boolean');
-  if (r.holder !== null && (typeof r.holder !== 'object' || Object.keys(r.holder).join() !== 'address')) out.push('holder is not {address} or null');
+  if (r.holder !== null && (typeof r.holder !== 'object' || Object.keys(r.holder).sort().join() !== 'address,outpoint')) out.push('holder is not {address, outpoint} or null');
+  else if (r.holder !== null) {
+    if (r.holder.address !== null && typeof r.holder.address !== 'string') out.push('holder address is not a string or null');
+    if (!isCanonicalOutpoint(r.holder.outpoint)) out.push('holder outpoint is not a canonical <txid>:<vout>');
+  }
   if (!Array.isArray(r.inscriptions)) return [...out, 'inscriptions is not an array'];
   let prev = null;
   for (const x of r.inscriptions) {
@@ -66,7 +87,17 @@ export const defaultCheck = (r) => r.axes.outcome === 'verified' && r.axes.histo
   && r.axes.authority === 'current' && ['current', 'valid-as-of'].includes(r.axes.state);
 export const transferCheck = (r) => defaultCheck(r) && r.axes.bitcoin === 'anchored'
   && r.bitcoin.unverifiable.length === 0 && r.bitcoin.waiting.length === 0 && r.bitcoin.conflictingAnchors.length === 0
+  && r.bitcoin.undecidedEarlierAnchors.length === 0
   && !r.diagnostics.some((d) => d.code === 'insufficient-depth');
+// A did:btco signer DID whose sat the evidence set shows in the outpoint that
+// holds the anchoring sat: control of it moves with the Original (P5.13, D24).
+//   anchorRead: the anchoring sat's sat-read; signerReads: [{ did, read }]
+export const signerSatsWithHolder = (anchorRead, signerReads) => signerReads
+  .filter(({ read }) => anchorRead.holder && read.holder && read.holder.outpoint === anchorRead.holder.outpoint)
+  .map(({ did }) => ({
+    code: 'signer-sat-with-holder', rule: 'P5.13', item: { kind: 'sat', id: did },
+    reason: `The sat of ${did} is in the output ${anchorRead.holder.outpoint} that holds the anchoring sat, so control of that DID moves with the Original.`,
+  }));
 // The codes that make `offline` `needs-external` (P7.21).
 export const DEPENDENCY_CODES = new Set([
   'resource-missing', 'resource-mismatch', 'signer-history-missing', 'signer-version-missing',

@@ -435,7 +435,7 @@ const rotKey2 = key('relative-ids-rotated author key-2');
   // evidence set, not only in the fixture (SDK finding F13).
   const satRead = {
     network: 'regtest', sat: SAT, tip, complete: true,
-    holder: { address: 'bcrt1p' + synthHash('holder').slice(0, 58) },
+    holder: { address: 'bcrt1p' + synthHash('holder').slice(0, 58), outpoint: `${tx2}:0` },
     inscriptions: [
       { id: `${tx1}i0`, height: 101, txIndex: 1, inscriptionIndex: 0, confirmations: tip.height - 101 + 1 },
       { id: `${tx2}i0`, height: 102, txIndex: 1, inscriptionIndex: 0, confirmations: tip.height - 102 + 1 },
@@ -482,7 +482,7 @@ const rotKey2 = key('relative-ids-rotated author key-2');
     entries: all.map((e, i, a) => entryLabel(e, i, a, i < 3 ? { ordering: 'existed-by-block', block: 102 } : { ordering: 'chain-ordered', block: 102 })),
     signers: [{ did: AUTHOR, role: 'author', latestVersionId: vid(author.entry), source: AUTHOR_URL, obtained: RESOLVED_AT, freshness: 'not-established' }],
     diagnostics: [missingDiag(v1, e1)],
-    bitcoin: { sat: BTCO, holder: { address: satRead.holder.address, uniqueness: 'provisional' }, conflictingAnchors: [], unverifiable: [], waiting: [] },
+    bitcoin: { sat: BTCO, holder: { ...satRead.holder, uniqueness: 'provisional' }, conflictingAnchors: [], undecidedEarlierAnchors: [], unverifiable: [], waiting: [] },
   }));
 }
 

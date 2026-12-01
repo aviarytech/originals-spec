@@ -20,6 +20,7 @@ import { sha256 } from '@noble/hashes/sha2.js';
 import { key, next, proof, cbor, envelope, utf8 } from '../tools/lib.mjs';
 import { decodeCbor, resourceDigest } from '../tools/verify-lib.mjs';
 import { computeReport } from './report.mjs';
+import { holderFromOrdOutput, isCanonicalOutpoint } from '../tools/report-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const VEC = join(HERE, '..', 'og-1.0-draft.1');
@@ -213,11 +214,12 @@ async function main() {
     const witness = txInfo.transaction.input[0].witness;
     const script = Buffer.from(witness[witness.length - 2], 'hex');
     const at = script.indexOf(Buffer.from([0x00, 0x63, 0x03, 0x6f, 0x72, 0x64]));
-    const output = await ordGet(`/output/${info.satpoint.split(':').slice(0, 2).join(':')}`);
+    const outpoint = info.satpoint?.split(':').slice(0, 2).join(':');
+    const output = isCanonicalOutpoint(outpoint) ? await ordGet(`/output/${outpoint}`) : null;
     reads.push({
       id, envelope: new Uint8Array(script.subarray(at)), height: info.height, txIndex, inscriptionIndex: Number(idx),
       sat: info.sat, metaprotocol: info.metaprotocol ?? null, contentType: info.content_type ?? null,
-      holder: output.address ?? null, number: info.number, charms: info.charms,
+      holder: holderFromOrdOutput(outpoint, id, info.sat, output), number: info.number, charms: info.charms,
     });
   }
   // The evidence set: what ord read, as a sat-read input and one inscription
@@ -225,9 +227,11 @@ async function main() {
   // positions come from the reads above and confirmations from the tip.
   if (reads.some((x) => x.sat !== SAT)) throw new Error('ord placed an inscription on another sat');
   const ordered = [...reads].sort((a, b) => a.height - b.height || a.txIndex - b.txIndex || a.inscriptionIndex - b.inscriptionIndex);
-  const holderRead = ordered.length ? ordered[ordered.length - 1].holder : null;
+  const lastRead = ordered.length ? ordered[ordered.length - 1] : null;
+  const finalTip = new TextDecoder().decode(await ordGet('/blockhash', { json: false })).trim();
+  if (finalTip !== tip.hash) throw new Error('ord tip changed during evidence read');
   const satRead = {
-    network: 'regtest', sat: SAT, tip, complete: true, holder: holderRead === null ? null : { address: holderRead },
+    network: 'regtest', sat: SAT, tip, complete: true, holder: lastRead?.holder ?? null,
     inscriptions: ordered.map((x) => ({ id: x.id, height: x.height, txIndex: x.txIndex, inscriptionIndex: x.inscriptionIndex, confirmations: tip.height - x.height + 1 })),
   };
   const satReadBytes = new TextEncoder().encode(JSON.stringify(satRead, null, 2) + '\n');
@@ -245,7 +249,7 @@ async function main() {
   // ---------- Compare with the vector's expected report ----------
   // Only chain-dependent values are substituted: the sat and its did:btco
   // alias, the anchoring entry (it names the sat), inscription ids, part 2's
-  // envelope digest, block heights, the tip and the holder's address.
+  // envelope digest, block heights, the tip and the holder's address and outpoint.
   const expected = vjson('bitcoin/expected-report.json');
   const chain = vjson('bitcoin/chain.json');
   const vRead = vjson('bitcoin/sat-read.json');
@@ -256,7 +260,8 @@ async function main() {
     .replaceAll(chain.inscriptions[0].id, `${r1id}i0`)
     .replaceAll(chain.inscriptions[1].id, `${r2id}i0`)
     .replaceAll(resourceDigest(env2Estimate), resourceDigest(env2))
-    .replaceAll(vRead.holder.address, holderAddr);
+    .replaceAll(vRead.holder.address, holderAddr)
+    .replaceAll(vRead.holder.outpoint, `${r2id}:0`);
   const want = JSON.parse(text);
   want.evidence.tip = tip;
   // The sat-read input's bytes name the real sat, ids, heights and tip.

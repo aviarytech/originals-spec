@@ -41,7 +41,7 @@ export async function checkBtcoLookupCoexistence(authorHistory) {
   const row = (x, height) => ({ id: `${x.repeat(64)}i0`, height, txIndex: 1, inscriptionIndex: 0, confirmations: tip.height - height + 1 });
   const satDid = { position: row('b', 900000), metadata: didMetadata };
   const original = { position: row('c', 900001), metadata: ogMetadata, metaprotocol: 'og' };
-  const holder = { address: 'fixture-holder' };
+  const holder = { address: 'fixture-holder', outpoint: `${'c'.repeat(64)}:0` };
   const both = [satDid, original];
   const originalOnly = [original];
 

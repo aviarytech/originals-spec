@@ -51,6 +51,9 @@
 [[def: holder]]:
 ~ Whoever holds the anchoring sat of an anchored Original. Holding confers no authority to change the Original, and is provisional until the anchor’s uniqueness is established ([P9.11](#p9.11), [P9.16](#p9.16)).
 
+[[def: undecided earlier anchor, undecided earlier anchors]]:
+~ An anchoring publication of an Original on a sat other than its anchor’s, earlier in chain order than the anchor, that the evidence set cannot decide because a signer’s history, a version it names or a did:btco signer’s sat is missing. While undecided, it does not displace the anchor but fails the transfer check. It can displace the anchor only if it verifies once the missing evidence is supplied and is then the earliest valid anchoring publication ([P9.16](#p9.16), [P7.22](#p7.22)).
+
 [[def: bundle, bundles]]:
 ~ One file that carries an Original for a fresh reader: a ZIP archive holding its asset log through a checkpoint, the did:vh and did:webvh signer histories that log depends on, the resource bytes it includes, and a manifest that says what is complete and what is missing ([P7.1](#p7.1), [P14.10](#p14.10)). A bundle is one input of an evidence set, not the evidence set itself. Formerly called an evidence package (D23).
 

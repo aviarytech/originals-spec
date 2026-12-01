@@ -179,8 +179,10 @@ export async function computeReport(evidence) {
     }],
     diagnostics,
     bitcoin: {
-      sat: btco, holder: { address: read.holder?.address ?? null, uniqueness: 'provisional' },
-      conflictingAnchors: [], unverifiable: [], waiting: [],
+      sat: btco, holder: { address: read.holder?.address ?? null, outpoint: read.holder?.outpoint ?? null, uniqueness: 'provisional' },
+      // This deriver reads the anchoring sat only, so it knows of no other
+      // sat's anchoring publication (P9.16, D24).
+      conflictingAnchors: [], undecidedEarlierAnchors: [], unverifiable: [], waiting: [],
     },
   };
 }
