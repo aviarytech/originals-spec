@@ -52,7 +52,7 @@
 ~ Whoever holds the anchoring sat of an anchored Original. Holding confers no authority to change the Original, and is provisional until the anchor’s uniqueness is established ([P9.11](#p9.11), [P9.16](#p9.16)).
 
 [[def: undecided earlier anchor, undecided earlier anchors]]:
-~ An anchoring publication of an Original on a sat other than its anchor’s, earlier in chain order than the anchor, that the evidence set cannot decide because a signer’s history, a version it names or a did:btco signer’s sat is missing. It does not displace the anchor, but would if that evidence were supplied, so it fails the transfer check ([P9.16](#p9.16), [P7.22](#p7.22)).
+~ An anchoring publication of an Original on a sat other than its anchor’s, earlier in chain order than the anchor, that the evidence set cannot decide because a signer’s history, a version it names or a did:btco signer’s sat is missing. While undecided, it does not displace the anchor but fails the transfer check. It can displace the anchor only if it verifies once the missing evidence is supplied and is then the earliest valid anchoring publication ([P9.16](#p9.16), [P7.22](#p7.22)).
 
 [[def: evidence set]]:
 ~ Everything a verifier is given for one verification: the copies of the log, bytes, signer DID histories, the Bitcoin network, tip and index reads. A report is a function of it alone ([P7.17](#p7.17)).
