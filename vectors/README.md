@@ -31,6 +31,10 @@ The Original is "Field notes", a `text/markdown` resource whose genesis names th
 | 3′ | author | a competing entry 3 with the same parent, refused by the host |
 | 4 | author | anchoring entry: adds `did:btco:reg:1234567890`, `body` `full` (P9.10, P9.17) |
 
+### `relative-ids/`
+
+The same genesis shape by a second did:webvh author, at `relative.example`, whose DID document writes its key as `#key-1` and lists it under assertionMethod as `#key-1`. The entry's signed state and proof name the absolute id. A verifier resolves these same-document fragments, and no other relative form, against the document's `id` (P5.3) and reaches the same verified report as for absolute ids: `evidence-set.json` and `expected-report.json`, with the entry's authority `current-key`.
+
 ### `local/`
 
 Covers entries 1–2.
@@ -68,6 +72,10 @@ This vector is **synthetic**. No regtest chain produced these transactions or bl
 ### `missing-resource/`
 
 The negative case for P7.21: the loose inputs of `local/` (the asset log through entry 2 and the author's history) with only resource version 2 supplied. The report has `availability` `partial`, `offline` `needs-external` and one `resource-missing` diagnostic naming version 1's digest and entry 1; `outcome` is still `verified`.
+
+### `deactivated/`
+
+The local log through entry 2, then a valid deactivation of version 2 (P6.5): its parameters are `{"deactivated": true}`, its operation `deactivate` and its status `deactivated`. The inputs are loose, as in `missing-resource/`, with both resource versions. The report is `verified`, `valid-as-of` the deactivation, with `lifecycle` `deactivated` (P7.18); the default check passes (P7.22, T7-080). Every other vector reports `lifecycle` `active`.
 
 ### `anchor-absent/`
 

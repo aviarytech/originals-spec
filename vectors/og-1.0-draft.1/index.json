@@ -10,7 +10,8 @@
     "e2": "2-QmU36PtMBuoUaiC8To9eiE5ooy8xgEPBwjvptzdx27bHY2",
     "e3": "3-QmbrTQQNKzEJaBTop1WJNjfF2MCAwgJX7QVbLsAzdNJAFW",
     "e3stale": "3-Qmb2kvjAEzmEd914igCucioUvUZ99SWH9MtzgU2Zp4jRM5",
-    "e4": "4-QmTXVyZwxduhy46z8KWfPhh8nSsSgHahciM9SonY4u3NXr"
+    "e4": "4-QmTXVyZwxduhy46z8KWfPhh8nSsSgHahciM9SonY4u3NXr",
+    "deactivation": "3-QmRAX4QB4Jhph4JepEEY5TJ9UqdsnYx2nPZE457dKgD6Zm"
   },
   "keys": {
     "author did:webvh update key": {
@@ -24,6 +25,26 @@
     "alias did:webvh update key": {
       "seed": "SHA-256(\"originals-spec test vector seed: alias did:webvh update key\")",
       "multikey": "z6MkfA9gDxT82ja4t5f59P5FD9rAMozpUzVyG3Pv7XBGoRct"
+    },
+    "relative-ids author did:webvh update key": {
+      "seed": "SHA-256(\"originals-spec test vector seed: relative-ids author did:webvh update key\")",
+      "multikey": "z6MkgF3wHUkY1tEtndng1TZNaeF1APXFjFMirKbYUUcPN8ov"
+    },
+    "relative-ids author assertionMethod key-1": {
+      "seed": "SHA-256(\"originals-spec test vector seed: relative-ids author assertionMethod key-1\")",
+      "multikey": "z6MkoyNcc7FpartBfmg3pcYJ3Kh4wE5NLdhFN5xkTJZXgNuf"
+    },
+    "relative-ids-rotated author did:webvh update key": {
+      "seed": "SHA-256(\"originals-spec test vector seed: relative-ids-rotated author did:webvh update key\")",
+      "multikey": "z6MksK7QqMYxoXqqXQYcfDmASmMUMrpxXeghEutL7Nd3qa6t"
+    },
+    "relative-ids-rotated author key-1": {
+      "seed": "SHA-256(\"originals-spec test vector seed: relative-ids-rotated author key-1\")",
+      "multikey": "z6MkoWMSJRLVR8NnSzFLGVmkhVhkzDVD3rXdRVrBHMTR3teT"
+    },
+    "relative-ids-rotated author key-2": {
+      "seed": "SHA-256(\"originals-spec test vector seed: relative-ids-rotated author key-2\")",
+      "multikey": "z6MkkFGYZDvZoj6PVU3woQjfYpGeHW9r19qMP6E6CT6t2RBn"
     }
   }
 }

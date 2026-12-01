@@ -84,11 +84,34 @@ export async function checkWebvh(entries, label) {
   return r.didDocument;
 }
 
+// ---------- verification method ids (P5.3) ----------
+// A DID document may write a verification method id, or an assertionMethod
+// reference, as a same-document fragment (`#key-1`: `#` then the fragment, no
+// path or query); it resolves against the document's `id`. No other relative
+// form is resolved, so it matches nothing (P5.3). Signed state always names
+// the absolute id.
+const FRAGMENT = /^#[^#/?\s]+$/;
+export const absId = (doc, u) => (typeof u === 'string' && FRAGMENT.test(u) ? doc.id + u : u);
+export const findMethod = (doc, id) => (doc.verificationMethod ?? []).find((v) => absId(doc, v.id) === id);
+export const listsAssertion = (doc, id) => (doc.assertionMethod ?? []).some((a) => absId(doc, typeof a === 'string' ? a : a?.id) === id);
+
+// Every version of a did:webvh log, by versionId: the document each prefix resolves to.
+// An entry is checked against the version it names, never only the newest (P5.3).
+export async function webvhVersions(entries, label) {
+  const versions = new Map();
+  for (let i = 0; i < entries.length; i++) versions.set(entries[i].versionId, await checkWebvh(entries.slice(0, i + 1), `${label} version ${i + 1}`));
+  return versions;
+}
+const versionNumber = (versionId) => Number.parseInt(versionId, 10);
+
 // ---------- did:og asset log under the profile (the checks the vectors exercise) ----------
 export const STATE = ['asset', 'author', 'id', 'operation', 'transitions'];
 export const ASSET_REQ = ['aliases', 'name', 'network', 'resource', 'status'];
 export const ASSET_OPT = ['body', 'editors', 'metadata', 'preview'];
-export function checkOgLog(entries, authorDoc, resources, label) {
+// `author` is the author DID's versions by versionId (webvhVersions), so each entry is
+// checked at the version it names (P5.3), or one document when the caller has already
+// resolved the one version every entry names (the regtest gate).
+export function checkOgLog(entries, author, resources, label, network = 'regtest') {
   const scid = checkChain(entries, label);
   const did = `did:og:${scid}`;
   eq(entries[0].parameters, { method: 'og:1.0-draft.1', scid, updateKeys: [] }, `${label}: genesis parameters, updateKeys [] (P14.1)`);
@@ -100,25 +123,42 @@ export function checkOgLog(entries, authorDoc, resources, label) {
   let anchored = false;
   entries.forEach((entry, i) => {
     const L = `${label} entry ${i + 1}`;
-    if (i > 0) {
-      const pk = JSON.stringify(entry.parameters);
-      ok(pk === '{}' || (!entry.state.editor && pk === '{"updateKeys":[]}'), `${L}: parameters {} or, for an author entry, {"updateKeys": []} (P14.1)`);
-    }
     const s = entry.state;
+    // A deactivation: the parameter, the operation and the status agree, and nothing follows it (P6.5, P14.1, P14.4).
+    const deactivation = s.operation === 'deactivate';
+    if (i > 0) {
+      const p = entry.parameters;
+      const keys = Object.keys(p);
+      const only = (...allowed) => keys.length === allowed.length && keys.every((key) => allowed.includes(key));
+      const emptyUpdateKeys = Array.isArray(p.updateKeys) && p.updateKeys.length === 0;
+      if (deactivation) ok(!s.editor && p.deactivated === true && (only('deactivated') || (only('deactivated', 'updateKeys') && emptyUpdateKeys)),
+        `${L}: author deactivation parameters contain deactivated:true and optionally updateKeys:[] (P14.1, P6.5)`);
+      else ok(only() || (!s.editor && only('updateKeys') && emptyUpdateKeys),
+        `${L}: parameters {} or, for an author entry, {"updateKeys": []} (P14.1)`);
+    }
+    ok(s.asset.status === (deactivation ? 'deactivated' : 'active'), `${L}: status agrees with the operation (P6.5, T6-006)`);
+    if (deactivation) ok(i === entries.length - 1, `${L}: nothing follows a deactivation (P6.5, T6-004)`);
     eq(Object.keys(s).sort(), STATE, `${L}: state members (P14.4)`);
     ok(s.id === did, `${L}: id`);
-    ok(s.operation === (i === 0 ? 'create' : 'update'), `${L}: operation`);
-    eq(s.author, entries[0].state.author, `${L}: author fixed at genesis (P5.8)`);
+    ok(s.operation === (i === 0 ? 'create' : deactivation ? 'deactivate' : 'update'), `${L}: operation`);
+    // The author DID is fixed; the version it names and the key may move on, never back (P5.8, T5-012, T5-039).
+    ok(s.author.did === entries[0].state.author.did, `${L}: author DID fixed at genesis (P5.8)`);
+    if (i > 0) ok(versionNumber(s.author.versionId) >= versionNumber(entries[i - 1].state.author.versionId), `${L}: author version not older than the previous entry's (P5.8, T5-012)`);
     const keys = Object.keys(s.asset);
     ok(ASSET_REQ.every((k) => keys.includes(k)) && keys.every((k) => ASSET_REQ.includes(k) || ASSET_OPT.includes(k)), `${L}: asset members (P14.5)`);
-    ok(s.asset.network === 'regtest' && s.asset.network === entries[0].state.asset.network, `${L}: network fixed (P9.34)`);
+    ok(s.asset.network === network && s.asset.network === entries[0].state.asset.network, `${L}: network fixed (P9.34)`);
     const btco = s.asset.aliases.filter((a) => a.startsWith('did:btco:'));
     ok(('body' in s.asset) === (btco.length > 0), `${L}: body present exactly with a did:btco alias (P14.5)`);
-    if (btco.length) { ok(/^did:btco:reg:(0|[1-9][0-9]{0,15})$/.test(btco[0]), `${L}: did:btco alias names the genesis network (P9.10)`); anchored = true; }
-    const prevDigest = i ? entries[i - 1].state.asset.resource.digest : null;
+    if (btco.length) {
+      const prefix = { mainnet: '', regtest: 'reg:', signet: 'sig:', testnet: 'test:' }[network];
+      const alias = prefix === undefined ? null : new RegExp(`^did:btco:${prefix}(0|[1-9][0-9]{0,15})$`);
+      ok(alias?.test(btco[0]), `${L}: did:btco alias names the genesis network (P9.10)`); anchored = true; }
+    // One transition exactly when the digest or the mediaType changes; `to` equals `from` when only the mediaType does (P14.4, P14.6).
+    const prev = i ? entries[i - 1].state.asset.resource : null;
     const d = s.asset.resource.digest;
-    if (d !== prevDigest) eq(s.transitions, [{ from: prevDigest, to: d }], `${L}: transition`);
+    if (!prev || d !== prev.digest || s.asset.resource.mediaType !== prev.mediaType) eq(s.transitions, [{ from: prev ? prev.digest : null, to: d }], `${L}: transition (P14.6)`);
     else eq(s.transitions, [], `${L}: no transition`);
+    if (prev && d === prev.digest) ok(s.asset.resource.size === prev.size, `${L}: size changes only with the digest (P14.6)`);
     if (resources[d]) {
       ok(resourceDigest(resources[d]) === d && resources[d].length === s.asset.resource.size, `${L}: resource bytes match descriptor`);
     }
@@ -126,8 +166,12 @@ export function checkOgLog(entries, authorDoc, resources, label) {
     ok(entry.proof.length === 1, `${L}: one proof`);
     const p = entry.proof[0];
     ok(p.verificationMethod === s.author.verificationMethod, `${L}: proof verificationMethod is the signer reference's`);
-    const vm = authorDoc.verificationMethod.find((v) => v.id === p.verificationMethod);
-    ok(vm && vm.type === 'Multikey' && vm.controller === authorDoc.id && authorDoc.assertionMethod.includes(vm.id), `${L}: assertionMethod Multikey in the author's DID document`);
+    const authorDoc = author instanceof Map ? author.get(s.author.versionId) : author;
+    ok(!!authorDoc, `${L}: names a version of the author DID that the author log contains (P5.3)`);
+    if (!authorDoc) return;
+    const vm = findMethod(authorDoc, p.verificationMethod);
+    ok(vm && vm.type === 'Multikey' && vm.controller === authorDoc.id && listsAssertion(authorDoc, p.verificationMethod), `${L}: assertionMethod Multikey in the author's DID document`);
+    if (!vm) return;
     const { proof, ...doc } = entry;
     verifyProof(doc, p, decodeMultikey(vm.publicKeyMultibase), L, { allowCreated: false });
   });
@@ -171,6 +215,7 @@ export function readZip(b) {
 
 export function checkBundle(files, ogDid, label) {
   const mBytes = files['originals-bundle.json'];
+  if (mBytes === undefined) throw new Error(`${label}: missing originals-bundle.json`);
   const m = JSON.parse(td.decode(mBytes));
   ok(bytesEq(mBytes, J(m)), `${label}: manifest is its JCS form`);
   eq(Object.keys(m).sort(), ['checkpoint', 'completeness', 'format', 'head', 'missing', 'original', 'profile'], `${label}: manifest members`);

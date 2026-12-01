@@ -4,7 +4,7 @@ All requirements here are proposed. A conformance claim needs a named, pinned Or
 
 ### Proposed minimum test matrix
 
-The matrix has 457 rows, grouped by the section of the first rule each tests. Every row has:
+The matrix has 462 rows, grouped by the section of the first rule each tests. Every row has:
 
 - an **ID**, `T<section>-<number>`. IDs are stable: a row keeps its ID when rows are added or moved, a new row takes the next unused number in its section, and the number of a removed row is never reused. Fixtures and reports cite rows by ID. Retired IDs: T9-110, T9-137, T9-138 and T9-139 (22 November 2026, when comparison against a prior result was removed), T9-069, T9-071 and T9-072 (22 November 2026, when inscribed signer histories were removed, D22), and T9-070 and T14-027 (22 November 2026, whose rows D22 had given new content, now at T9-144 and T14-105);
 - an **actor**: a *verifier* (including a resolver or reader), a *writer* (the part of the SDK that makes entries, bundles, carriers and inscriptions), a *host* (P6.7, P9.7, P14.11) or the *SDK* as a whole, including its signing display and storage;
@@ -29,8 +29,13 @@ Rows that concern only the experimental additions are in their own document, wit
 | T3-009 | verifier | The Original’s did:webvh alias moves to another host | Unanchored: handled as an alias change by an author entry (P3.6, P9.3). Anchored: a new did:webvh alias is rejected (P9.10). Author binding unaffected either way | P3.6, P9.3, P9.10 |
 | T3-010 | verifier | Exact-checkpoint resolution of a checkpoint the resolver cannot supply | Reports why; the latest checkpoint is not substituted | P3.2 |
 | T3-011 | verifier | Controller of the did:webvh alias log, not the author, changes its DID document to stop listing the `did:og` | The alias is no longer confirmed; the Original, its history and its `did:og` result are unchanged, and no other log becomes its history | P3.7, P3.6 |
-| T3-012 | verifier | Resolver given an anchored Original’s did:webvh alias, or its did:btco alias | Reads the log from that layer’s source, verifies it under this profile and returns the `did:og` with its state and report, or reports why it cannot | P3.9, P3.3 |
+| T3-012 | verifier | Originals lookup using a did:webvh or did:btco alias with valid profile evidence | Verifies that alias’s binding and returns the canonical `did:og` identifier; insufficient or invalid evidence does not return a verified binding | P3.9, P3.3 |
 | T3-013 | verifier | Evidence set whose caller names a target checkpoint that is not in it | `state` `none`; `outcome` `incomplete`; one `target-missing` diagnostic, rule `P3.2`, item the target versionId | P3.2, P7.18, P14.25 |
+| T3-014 | verifier | Hosted fixture: resolve the did:webvh at the version in its served alias log, then check the separate Originals lookup against signed state at the fixture’s asset checkpoint | The resolved document has the did:webvh as its `id` and the requested WebVH version. The signed state at the separate asset checkpoint names its own `did:og`, and both sides bind the alias. The two version selections are independent | P3.6, P3.8, P3.9 |
+| T3-015 | verifier | Bitcoin fixture with an independent method-valid did:btco document on the same sat, at a fixed method-supported version; repeat with only the Originals inscriptions | In the first case method resolution returns the sat’s own document; in the second it reports no DID document. With complete Originals evidence, lookup yields the same `did:og` in both cases | P3.5, P3.8, P3.9, P9.31, P9.34 |
+| T3-016 | verifier | Either alias, with an unavailable exact method version but enough evidence to locate the Original independently | Method resolution reports why it cannot return the requested version. It does not fall back to the alias’s latest document or to any `did:og` document | P3.9 |
+
+For T3-014, use the `hosted/` vector’s served alias log, asset log and signer evidence. T3-015 and its BTCO exact-version control in T3-016 run in `vectors/tools/check-btco-lookup.mjs` with a synthetic mainnet index read and the pinned did:btco v0.2.0 document shape [S26]. A fixture-scoped method adapter checks the versioned DID document while the Originals report checker verifies an independently selected signed publication. This does not query a live Bitcoin index or test a deployed BTCO resolver. Use a network supported by the pinned did:btco implementation for the method-resolution leg; P9.10’s profile network prefixes do not confer support on external DID resolvers.
 
 #### The resource (§4)
 
@@ -232,6 +237,7 @@ Rows that concern only the experimental additions are in their own document, wit
 | T7-077 | verifier | Evidence set with several verifying logs for one did:vh or did:webvh signer: (a) one reaching a higher version number than the others; (b) two branches forked at the same highest number; each in any input order | (a) `latestVersionId` that highest-numbered version, with the `source`, `obtained` and `freshness` of a log that holds it; (b) the versionId first in code-point order at that number; the same report in any input order | P7.8, P14.25, P9.33 |
 | T7-078 | verifier | Report, written as JSON, of an entry for which the verifier warns of a newer signer version that removes its key (T7-006) | The warning is neither a member nor a diagnostic of the P14.25 report; it is presentation only | P7.8, P14.25 |
 | T7-079 | verifier, SDK | Verifier that verified an anchored Original with a did:webvh signer’s resolved log, verifying it again when the host serves a log truncated before the version an inscribed entry names, or none | Its retained copy is in the evidence set with its own source and time obtained; the entry is checked at the version it names, as before | P7.8, P9.33, P7.17 |
+| T7-080 | verifier, interface | Log whose reported checkpoint is a valid deactivation (`vectors/og-1.0-draft.1/deactivated/`); the same deactivation inscribed on the anchoring sat with every publication at the transfer depth | `lifecycle` `deactivated`; the default check passes off Bitcoin and the transfer check passes on it; an interface that shows either check shows `deactivated` beside it. Every other vector reports `lifecycle` `active` | P7.18, P7.22, P6.5 |
 
 #### Private use and fetching (§8)
 
@@ -322,7 +328,8 @@ Rows that concern only the experimental additions are in their own document, wit
 | T9-066 | verifier | Entry whose `aliases` list a did:btco DID with no `body`; `body` `preview` with no `preview`; or `preview` with `body` `full` or `none` | Rejected | P9.30, P14.5 |
 | T9-067 | writer, verifier | Entry before any did:btco alias carrying `body` | Rejected; a writer never writes it | P9.30, P14.5 |
 | T9-068 | verifier | Inscription whose last entry signs `body` `none`, with a body / `body` `full`, with no body or with the preview as its body | Rejected | P9.17 |
-| T9-073 | writer | Writer inscribing an entry whose key the newest version of its signer’s DID that it has verified no longer lists, or that it has verified as deactivated | Refused | P9.33 |
+| T9-073 | writer | Writer inscribing an entry it is publishing (the anchoring entry, or a later publication’s entry) whose key the newest version of its signer’s DID that it has verified no longer lists, or that it has verified as deactivated | Refused | P9.33 |
+| T9-154 | writer | Anchoring publication whose entries before the anchoring entry include one signed with a key that the newest verified version of its signer’s DID no longer lists, the anchoring entry signed with a key that version lists | The writer classifies each carried entry before publication. The earlier entry is shown to the author, labelled `key-removed-since`; inscribed once the author confirms, and refused without that confirmation; the anchoring entry is not refused | P9.33, P9.15, P7.9, P7.19, P7.20 |
 | T9-074 | verifier | Verifier relying on an index of Originals inscriptions that it trusts, which lists no competing anchoring publication for the `did:og` through block N | May report uniqueness as established through block N, naming the index; never beyond it | P9.16 |
 | T9-075 | verifier | Verifier with no index of Originals inscriptions | Uniqueness not established; holder `provisional` | P9.16 |
 | T9-076 | verifier | Earlier anchoring publication naming a signer version that Bitcoin does not evidence, and a later valid anchoring publication on another sat | The earlier one is not an anchor; the later one is | P9.16 |
@@ -477,7 +484,7 @@ Rows that concern only the experimental additions are in their own document, wit
 | T14-072 | verifier | Signer DID history of 1,000 / 1,001 versions | Accepted, if otherwise valid / reported with `history` `limit-exceeded`; never complete | P14.13, P7.7 |
 | T14-073 | verifier | `editors` with 32 / 33 grants | Accepted, if otherwise valid / rejected | P14.13, P5.15 |
 | T14-074 | verifier | `supersedes` with 8 distinct versionIds of entries it may supersede | Accepted, if otherwise valid | P14.13, P6.9 |
-| T14-075 | verifier | Each evidence set in `vectors/og-1.0-draft.1/` (`genesis/`, `local/`, `missing-resource/`, `bitcoin/`, `anchor-absent/`), with no network | A report equal to that vector’s `expected-report.json` | P14.25, P14.26, P7.17 |
+| T14-075 | verifier | Each evidence set in `vectors/og-1.0-draft.1/` (`genesis/`, `local/`, `missing-resource/`, `deactivated/`, `bitcoin/`, `anchor-absent/`), with no network | A report equal to that vector’s `expected-report.json` | P14.25, P14.26, P7.17 |
 | T14-076 | writer | The vector Original’s entries, resources and signer log, bundled and inscribed as in `vectors/og-1.0-draft.1/` | Byte-identical `bundle.zip`; envelopes with the same fields in the same order; metadata that decodes to the same JSON values as the vector’s, its map members in any order | P14.26, P14.10, P14.12 |
 | T14-077 | verifier | Bundle whose manifest `checkpoint` is not an entry of `asset/did.jsonl`, or whose `head` is not its last entry | Rejected | P14.10 |
 | T14-078 | writer | Inscription metadata and envelope fields | Map members in any order, at every level; envelope fields in ord 0.29.1’s order; a reader accepts any order of members, and of fields that ord accepts | P14.12 |
@@ -517,14 +524,14 @@ Rows that concern only the experimental additions are in their own document, wit
 Each core rule and the number of rows that test it. Every core rule has at least one row. A rule number counts as covered when one row tests one of its requirements; P9.15, P9.17 and P14.13 each bundle many requirements, and their rows test each table row, body mode and limit separately.
 
 - Section 2: P2.1 (2), P2.2 (1), P2.3 (1).
-- Section 3: P3.1 (2), P3.2 (2), P3.3 (4), P3.4 (1), P3.5 (4), P3.6 (4), P3.7 (1), P3.8 (2), P3.9 (1).
+- Section 3: P3.1 (2), P3.2 (2), P3.3 (4), P3.4 (1), P3.5 (5), P3.6 (5), P3.7 (1), P3.8 (4), P3.9 (4).
 - Section 4: P4.1 (2), P4.2 (2), P4.3 (1), P4.4 (5), P4.5 (1), P4.6 (2).
 - Section 5: P5.1 (2), P5.2 (2), P5.3 (10), P5.4 (2), P5.5 (2), P5.6 (5), P5.7 (3), P5.8 (6), P5.9 (2), P5.10 (2), P5.11 (3), P5.12 (2), P5.13 (20), P5.14 (9), P5.15 (6), P5.16 (9), P5.17 (3), P5.18 (8).
-- Section 6: P6.1 (1), P6.2 (1), P6.3 (1), P6.4 (1), P6.5 (9), P6.6 (6), P6.7 (6), P6.8 (3), P6.9 (13).
-- Section 7: P7.1 (4), P7.2 (1), P7.3 (1), P7.4 (7), P7.5 (8), P7.6 (1), P7.7 (5), P7.8 (9), P7.9 (4), P7.10 (2), P7.11 (1), P7.12 (5), P7.13 (7), P7.14 (8), P7.15 (6), P7.16 (4), P7.17 (16), P7.18 (9), P7.19 (9), P7.20 (11), P7.21 (9), P7.22 (15), P7.23 (1).
+- Section 6: P6.1 (1), P6.2 (1), P6.3 (1), P6.4 (1), P6.5 (10), P6.6 (6), P6.7 (6), P6.8 (3), P6.9 (13).
+- Section 7: P7.1 (4), P7.2 (1), P7.3 (1), P7.4 (7), P7.5 (8), P7.6 (1), P7.7 (5), P7.8 (11), P7.9 (5), P7.10 (2), P7.11 (1), P7.12 (5), P7.13 (7), P7.14 (8), P7.15 (6), P7.16 (4), P7.17 (17), P7.18 (10), P7.19 (10), P7.20 (12), P7.21 (9), P7.22 (16), P7.23 (1).
 - Section 8: P8.1 (1), P8.2 (1), P8.3 (2), P8.4 (2), P8.5 (14).
-- Section 9: P9.1 (1), P9.2 (2), P9.3 (1), P9.4 (1), P9.5 (9), P9.6 (3), P9.7 (3), P9.8 (1), P9.9 (1), P9.10 (15), P9.11 (4), P9.12 (8), P9.13 (9), P9.14 (1), P9.15 (41), P9.16 (15), P9.17 (25), P9.18 (15), P9.30 (27), P9.31 (10), P9.32 (7), P9.33 (30), P9.34 (6), P9.35 (5), P9.36 (5).
-- Section 14: P14.1 (12), P14.2 (4), P14.3 (10), P14.4 (11), P14.5 (11), P14.6 (6), P14.7 (3), P14.8 (8), P14.9 (3), P14.10 (11), P14.11 (2), P14.12 (21), P14.13 (18), P14.14 (6), P14.15 (4), P14.16 (15), P14.17 (9), P14.25 (25), P14.26 (7), P14.27 (3), P14.28 (3), P14.29 (3).
+- Section 9: P9.1 (1), P9.2 (2), P9.3 (1), P9.4 (1), P9.5 (9), P9.6 (3), P9.7 (3), P9.8 (1), P9.9 (1), P9.10 (15), P9.11 (4), P9.12 (8), P9.13 (9), P9.14 (1), P9.15 (42), P9.16 (16), P9.17 (25), P9.18 (15), P9.30 (27), P9.31 (11), P9.32 (7), P9.33 (32), P9.34 (7), P9.35 (5), P9.36 (5).
+- Section 14: P14.1 (12), P14.2 (4), P14.3 (10), P14.4 (11), P14.5 (11), P14.6 (6), P14.7 (3), P14.8 (8), P14.9 (3), P14.10 (12), P14.11 (2), P14.12 (21), P14.13 (18), P14.14 (6), P14.15 (4), P14.16 (15), P14.17 (9), P14.25 (27), P14.26 (7), P14.27 (3), P14.28 (3), P14.29 (3).
 
 Not covered, because the requirement is out of the core: the read-authorization rules, signer sets, parent Originals and scopes, whose rows moved with them to the additions; the limit on nested parents; the read request’s member set and challenge entropy, which the additions define.
 
@@ -533,7 +540,7 @@ Not covered, because the requirement is out of the core: the read-authorization 
 Release evidence should include positive and negative fixtures, pinned profile decisions, deterministic results and a dependency inventory. Before interoperability is claimed:
 
 - an independent verifier reproduces every positive checkpoint and produces the same report for each fixture’s evidence set (P7.17), row by row, citing row IDs;
-- fresh-process tests run with no private key in the reader and without network dependencies, from complete bundles whose `offline` result is `self-contained` (T7-001), beside partial-package tests;
+- fresh-process tests run with no private key in the reader and without network dependencies, from complete bundles whose `offline` result is `self-contained` (T7-001), beside partial-bundle tests;
 - the application’s own hosted publication paths, not only the SDK’s adapters, publish through this profile and pass exact-snapshot reader regressions: a fresh reader of each published snapshot reaches the writer’s checkpoint (P9.1, P9.2);
 - the Bitcoin rows run against a test network before any mainnet anchoring (P9.18): first a scripted regtest run under `vectors/regtest/`, which starts bitcoind and ord 0.29.x on regtest, inscribes the vector’s publications, reads them back through ord and checks the expected report (P9.31, P14.26); then a fresh mainnet inscription in the current format, made by the owner. `npm run regtest` runs the first step and writes `vectors/regtest/last-run.json`; it passed on 21 November 2026 and again under D22 on 22 November 2026, and the register records its transaction ids. The second step, a mainnet inscription made by the owner, passed on 22 November 2026 (`vectors/mainnet/last-run.json`) and again under D22, with the body inscribed in full and the author's log resolved, the same day (`vectors/mainnet/og-test-2.last-run.json`); the register records their transaction ids and reports;
 - the Originals SDK reproduces the genesis vector (T14-091), so that it and the vectors checker are two implementations that agree on it.

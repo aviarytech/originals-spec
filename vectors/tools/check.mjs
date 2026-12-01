@@ -2,13 +2,16 @@
 // SCIDs, entry hashes, proofs, digests, the ZIP layout, CBOR metadata and ord
 // envelopes are all re-derived here, and the did:webvh logs are verified with
 // didwebvh-ts, an independent did:webvh implementation.
+import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { resolveDIDFromLog } from 'didwebvh-ts';
+import { checkBtcoLookupCoexistence } from './check-btco-lookup.mjs';
 import {
-  ASSET_OPT, ASSET_REQ, J, STATE, bytesEq, checkChain, checkOgLog, checkBundle, checkWebvh, counts, decodeCbor, decodeMultikey, eq, multihash, ok, parseEnvelope, parseLines, readZip, resourceDigest, sha, stats, td, te, verifyProof,
+  ASSET_OPT, ASSET_REQ, J, STATE, bytesEq, checkChain, checkOgLog, checkBundle, checkWebvh, webvhVersions, findMethod, listsAssertion, counts, decodeCbor, decodeMultikey, eq, multihash, ok, parseEnvelope, parseLines, readZip, resourceDigest, sha, stats, td, te, verifyProof,
 } from './verify-lib.mjs';
-import { CODES, TRANSFER_DEPTH, anchorAbsentReport, canonicalLog, defaultCheck, offChainReport, sameReport, satReadProblems, transferCheck, unreadInscriptions, unsupportedReport } from './report-lib.mjs';
+import { CODES, TRANSFER_DEPTH, anchorAbsentReport, canonicalLog, defaultCheck, lifecycleAt, offChainReport, sameReport, satReadProblems, transferCheck, unreadInscriptions, unsupportedReport } from './report-lib.mjs';
 // Whole-report comparison (P14.25): equal as JSON values, ignoring each diagnostic's reason.
 const sameAs = (derived, expected, msg) => ok(sameReport(derived, expected), `${msg}: ${JSON.stringify(derived)} != ${JSON.stringify(expected)}`);
 // P14.25 shape: diagnostics; no manifest-style missing or dependencies, and no
@@ -27,16 +30,23 @@ const readJSON = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
 // ======================= run =======================
 const authorEntries = parseLines(read('local/author/did.jsonl'), 'author log');
 const authorDoc = await checkWebvh(authorEntries, 'author did:webvh');
+const authorVersions = await webvhVersions(authorEntries, 'author did:webvh');
 ok(authorDoc.verificationMethod[0].publicKeyMultibase !== authorEntries[0].parameters.updateKeys[0], 'author: signing key is not an updateKey (P5.3)');
 
 // local
 const v1 = read('local/resources/v1.md'), v2 = read('local/resources/v2.md');
 const resources = { [resourceDigest(v1)]: v1, [resourceDigest(v2)]: v2 };
 const localLog = parseLines(read('local/asset/did.jsonl'), 'local asset log');
-const { did: OG } = checkOgLog(localLog, authorDoc, resources, 'local');
+const { did: OG } = checkOgLog(localLog, authorVersions, resources, 'local');
 const zipBytes = read('local/bundle/bundle.zip');
 const zfiles = readZip(zipBytes);
 const lp = checkBundle(zfiles, OG, 'local bundle');
+// T14-108: the same valid signed material in the retired container format
+// does not supply evidence; failure occurs at the manifest boundary.
+const { ['originals-bundle.json']: currentManifest, ...legacyFiles } = zfiles;
+legacyFiles['originals-evidence.json'] = J({ ...JSON.parse(td.decode(currentManifest)), format: 'originals-evidence/0.1' });
+assert.throws(() => checkBundle(legacyFiles, OG, 'legacy ZIP'), /missing originals-bundle\.json/);
+ok(true, 'T14-108: retired manifest name is rejected before reading the log');
 ok(bytesEq(zfiles['asset/did.jsonl'], read('local/asset/did.jsonl')), 'local: bundle log equals asset/did.jsonl');
 ok(bytesEq(zfiles['originals-bundle.json'], read('local/bundle/originals-bundle.json')), 'local: manifest file equals the bundled one');
 eq(lp.authorLog, authorEntries, 'local: bundled author log');
@@ -61,8 +71,24 @@ ok(aliasDoc.alsoKnownAs?.includes(OG), 'alias: DID document lists the did:og (P3
 const walk = (d) => readdirSync(d).flatMap((n) => statSync(join(d, n)).isDirectory() ? walk(join(d, n)) : [join(d, n)]);
 const servedBundle = Object.fromEntries(walk(join(ROOT, 'hosted/served/originals')).map((p) => [relative(join(ROOT, 'hosted/served/originals'), p), new Uint8Array(readFileSync(p))]));
 const hp = checkBundle(servedBundle, OG, 'hosted bundle');
-checkOgLog(hp.log, authorDoc, resources, 'hosted');
+checkOgLog(hp.log, authorVersions, resources, 'hosted');
 ok(hp.log[2].state.asset.aliases.includes(aliasDoc.id), 'hosted: entry 3 lists the alias, completing P3.6');
+{
+  const layout = readJSON('hosted/layout.json');
+  const versionId = aliasEntries.at(-1).versionId;
+  const exact = await resolveDIDFromLog(aliasEntries, { versionId });
+  ok(!exact.didResolutionMetadata?.error && exact.didDocument?.id === layout.alias
+    && exact.didDocumentMetadata?.versionId === versionId,
+    'hosted: exact WebVH resolution returns the alias DID and its version (T3-014)');
+  const originalCheckpoint = hp.manifest.checkpoint;
+  const originalEntry = hp.log.find((e) => e.versionId === originalCheckpoint);
+  ok(exact.didDocument?.alsoKnownAs?.includes(OG) && originalEntry?.state.id === OG
+    && originalEntry.state.asset.aliases.includes(layout.alias),
+    'hosted: separate Originals lookup binds the two verified identifiers (T3-014)');
+  const wrong = await resolveDIDFromLog(aliasEntries, { versionId: originalCheckpoint });
+  ok(!!wrong.didResolutionMetadata?.error && !wrong.didDocument,
+    'hosted: an Original checkpoint cannot substitute for a WebVH version (T3-016)');
+}
 const ex = readJSON('hosted/exchanges.json');
 const reqEntry = (k) => JSON.parse(ex.exchanges[k].request.entry);
 let head = ex.initialHead;
@@ -72,7 +98,7 @@ ok(hp.log[1].versionId === head, 'hosted: initial head is entry 2');
   // Parent of an entry = predecessor versionId: recompute from its hash input.
   const parentOk = (e, parent) => { const { proof, ...x } = e; return multihash(J({ ...x, versionId: parent })) === e.versionId.split('-')[1]; };
   ok(parentOk(e3, head) && ex.exchanges[0].response.result === 'accepted', 'hosted: entry 3 extends the head and is accepted');
-  checkOgLog([...hp.log.slice(0, 2), stale], authorDoc, resources, 'hosted stale candidate');
+  checkOgLog([...hp.log.slice(0, 2), stale], authorVersions, resources, 'hosted stale candidate');
   head = e3.versionId;
   ok(parentOk(stale, ex.initialHead) && !parentOk(stale, head) && ex.exchanges[1].response.result === 'stale-parent' && ex.exchanges[1].response.head === head, 'hosted: stale candidate refused with the head');
   ok(ex.exchanges[2].request.entry === ex.exchanges[0].request.entry && ex.exchanges[2].response.result === 'already-accepted', 'hosted: byte-identical resubmission already accepted');
@@ -101,6 +127,7 @@ const bHistories = bev.signerHistories.map((h) => {
   return { ...h, bytes };
 });
 ok(bHistories.length === 1 && /^https:\/\//.test(bHistories[0].source) && typeof bHistories[0].obtained === 'string', 'bitcoin: the author log is resolved, with its URL and the time obtained (P9.33, P7.17)');
+await checkBtcoLookupCoexistence(bHistories[0]);
 // The verifier's evidence, from evidence-set inputs only. A different tip
 // re-derives each inscription's confirmations, as P14.25 fixes them.
 const btcEvidence = ({ tip = bev.tip, envelopes = envOf, signerHistories = bHistories } = {}) => {
@@ -129,7 +156,7 @@ parts.forEach((p, k) => {
 });
 ok(parts[0].body === null && parts[0].contentType === null, 'bitcoin: only the final part has a body or content type (P9.32)');
 const inscribed = parts.flatMap((p) => p.metadata.entries);
-checkOgLog(inscribed, authorDoc, resources, 'bitcoin');
+checkOgLog(inscribed, authorVersions, resources, 'bitcoin');
 const last = inscribed[inscribed.length - 1];
 ok(last.state.asset.body === 'full' && parts[1].contentType === last.state.asset.resource.mediaType, 'bitcoin: body mode full and content type (P9.17)');
 ok(resourceDigest(parts[1].body) === last.state.asset.resource.digest, 'bitcoin: body is the exact resource version');
@@ -258,7 +285,7 @@ chain.inscriptions.forEach((x, k) => ok(br.evidence.inputs[k + 1].digest === res
   const gl = parseLines(read('genesis/did.jsonl'), 'genesis log');
   ok(gl.length === 1, 'genesis: one entry');
   const ge = gl[0];
-  checkOgLog(gl, authorDoc, { [resourceDigest(v1)]: read('genesis/resources/v1.md') }, 'genesis');
+  checkOgLog(gl, authorVersions, { [resourceDigest(v1)]: read('genesis/resources/v1.md') }, 'genesis');
   eq(ge, localLog[0], 'genesis: the same entry as local entry 1');
   const scid = ge.parameters.scid;
   // P14.28 verification steps, written out independently of checkChain.
@@ -287,6 +314,53 @@ chain.inscriptions.forEach((x, k) => ok(br.evidence.inputs[k + 1].digest === res
   ok(gr.axes.offline === 'self-contained', 'genesis report: a complete loose evidence set is self-contained (P7.21, T7-067)');
   // Writer comparison: canonical entry bytes, JCS plus LF (P14.2, P14.3).
   ok(canonicalLog(gl) === td.decode(read('genesis/did.jsonl')), 'genesis: did.jsonl is the canonical form of its entry, JCS plus LF');
+}
+
+// relative-ids-rotated vector (P5.3, P7.20): fragment and absolute ids mixed, the entry at its named
+// older author version, the key rotated later. The historical signature verifies; it is not current.
+{
+  const rl = parseLines(read('relative-ids-rotated/did.jsonl'), 'relative-ids-rotated log');
+  const ral = parseLines(read('relative-ids-rotated/author/did.jsonl'), 'relative-ids-rotated author log');
+  const versions = await webvhVersions(ral, 'relative-ids-rotated author');
+  const [d1, d2] = [versions.get(ral[0].versionId), versions.get(ral[1].versionId)];
+  const k1 = `${d1.id}#key-1`, k2 = `${d2.id}#key-2`;
+  ok(d1.verificationMethod[0].id === '#key-1' && d1.assertionMethod[0] === k1 && d2.verificationMethod[0].id === k2 && d2.assertionMethod[0] === '#key-2', 'relative-ids-rotated: v1 and v2 each mix a fragment and an absolute id');
+  ok(findMethod(d1, k1) && listsAssertion(d1, k1) && findMethod(d2, k2) && listsAssertion(d2, k2), 'relative-ids-rotated: fragment and absolute forms resolve to the same ids');
+  ok(rl[0].state.author.versionId === ral[0].versionId && !findMethod(d2, k1) && !listsAssertion(d2, k1), 'relative-ids-rotated: the entry names v1; key-1 is gone at v2');
+  const rv1 = read('relative-ids-rotated/resources/v1.md');
+  checkOgLog(rl, versions, { [resourceDigest(rv1)]: rv1 }, 'relative-ids-rotated');
+  const rev = readJSON('relative-ids-rotated/evidence-set.json');
+  ok(rev.inputs.every((x) => x.digest === resourceDigest(read(x.source))), 'relative-ids-rotated: evidence-set digests');
+  const derived = await offChainReport({ evidenceSet: rev, log: rl, authorLog: ral, resources: { [resourceDigest(rv1)]: rv1 } });
+  const rr = readJSON('relative-ids-rotated/expected-report.json');
+  sameAs(derived, rr, 'relative-ids-rotated report: whole report derived from the evidence set (P14.25)'); shape(rr, 'relative-ids-rotated report');
+  ok(rr.axes.outcome === 'verified' && rr.axes.authority === 'historical' && rr.entries[0].authority === 'key-removed-since', 'relative-ids-rotated report: verified, but signed by a key removed since, not current');
+}
+
+// relative-ids vector (P5.3): the author's DID document writes its key id and
+// assertionMethod reference as `#key-1`; the report must be the same verified one.
+{
+  const rl = parseLines(read('relative-ids/did.jsonl'), 'relative-ids log');
+  const ral = parseLines(read('relative-ids/author/did.jsonl'), 'relative-ids author log');
+  const rdoc = await checkWebvh(ral, 'relative-ids author');
+  ok(rdoc.verificationMethod.every((v) => v.id.startsWith('#')) && rdoc.assertionMethod.every((a) => typeof a === 'string' && a.startsWith('#')), 'relative-ids: the author document uses relative ids only');
+  ok(rl[0].state.author.verificationMethod === `${rdoc.id}#key-1` && rl[0].proof[0].verificationMethod === `${rdoc.id}#key-1`, 'relative-ids: signed state and proof name the absolute id (P5.1, P5.2)');
+  const rv1 = read('relative-ids/resources/v1.md');
+  checkOgLog(rl, rdoc, { [resourceDigest(rv1)]: rv1 }, 'relative-ids');
+  const rev = readJSON('relative-ids/evidence-set.json');
+  ok(rev.inputs.every((x) => x.digest === resourceDigest(read(x.source))), 'relative-ids: evidence-set digests');
+  const derived = await offChainReport({ evidenceSet: rev, log: rl, authorLog: ral, resources: { [resourceDigest(rv1)]: rv1 } });
+  const rr = readJSON('relative-ids/expected-report.json');
+  sameAs(derived, rr, 'relative-ids report: whole report derived from the evidence set (P14.25)'); shape(rr, 'relative-ids report');
+  ok(rr.axes.outcome === 'verified' && rr.entries[0].authority === 'current-key', 'relative-ids report: verified, signed by a current key');
+  // Only a same-document fragment resolves (P5.3): a path, a query or a bare fragment names no method.
+  const abs = `${rdoc.id}#key-1`;
+  ok(findMethod(rdoc, abs) && listsAssertion(rdoc, abs), 'relative-ids: `#key-1` resolves to the absolute id');
+  const withId = (id) => ({ ...rdoc, verificationMethod: [{ ...rdoc.verificationMethod[0], id }], assertionMethod: [id] });
+  ok(findMethod(withId(abs), abs) && listsAssertion(withId(abs), abs), 'relative-ids: the absolute form gives the same result as the fragment');
+  for (const bad of ['key-1', '/key-1', '/path#key-1', '?service=x#key-1', '#', '#key-1#key-1']) {
+    ok(!findMethod(withId(bad), abs) && !listsAssertion(withId(bad), abs), `relative-ids: ${JSON.stringify(bad)} is not resolved and names no method (P5.3)`);
+  }
 }
 
 // prior-format fixture: the mainnet acceptance Original of 1 November 2026 (T14-085)
@@ -376,7 +450,31 @@ chain.inscriptions.forEach((x, k) => ok(br.evidence.inputs[k + 1].digest === res
   sameAs(derived, ar, 'anchor-absent report: whole report derived from the evidence set (P14.25)'); shape(ar, 'anchor-absent report');
   ok(!('bitcoin' in ar) && ar.axes.bitcoin === 'not-anchored' && ar.entries[ar.entries.length - 1].status === 'ignored', 'anchor-absent: not anchored, the anchoring entry ignored, no bitcoin member');
 }
-for (const v of ['genesis', 'local', 'missing-resource']) noPrior(readJSON(`${v}/evidence-set.json`), v);
+// deactivated vector: a valid deactivation, and the lifecycle axis (P6.5, P7.18, T7-080)
+{
+  const dev = readJSON('deactivated/evidence-set.json');
+  ok(dev.inputs.every((x) => x.digest === resourceDigest(read(x.source))), 'deactivated: evidence-set digests');
+  const input = (kind) => read(dev.inputs.find((x) => x.kind === kind).source);
+  const res = Object.fromEntries(dev.inputs.filter((x) => x.kind === 'resource').map((x) => { const b = read(x.source); return [resourceDigest(b), b]; }));
+  const log = parseLines(input('log'), 'deactivated log');
+  eq(log.slice(0, 2), localLog, 'deactivated: the local log, then a deactivation of its version 2');
+  ok(log[2].state.operation === 'deactivate' && log[2].parameters.deactivated === true && log[2].state.asset.status === 'deactivated', 'deactivated: parameter, operation and status agree (P6.5)');
+  const derived = await offChainReport({ evidenceSet: dev, log, authorLog: parseLines(input('signer-history'), 'deactivated author log'), resources: res });
+  const dr = readJSON('deactivated/expected-report.json');
+  sameAs(derived, dr, 'deactivated report: whole report derived from the evidence set (P14.25)'); shape(dr, 'deactivated report');
+  ok(dr.axes.lifecycle === 'deactivated' && dr.checkpoint === log[2].versionId, 'deactivated: lifecycle deactivated at the deactivation (P7.18, T7-080)');
+  ok(defaultCheck(dr), 'deactivated: the default check passes; lifecycle is presented, not failed (P7.22, T7-080)');
+  // The shared projection is tied to the verifier-selected checkpoint, not the stored log tail.
+  ok(lifecycleAt(log, log[1].versionId) === 'active' && lifecycleAt(log, log[2].versionId) === 'deactivated',
+    'lifecycle: a later known entry does not change an earlier selected checkpoint (P7.18, T7-080)');
+  // Report-policy test only: the regtest harness does not model a second publication.
+  const anchoredDeactivation = { ...br, checkpoint: log[2].versionId,
+    axes: { ...br.axes, lifecycle: lifecycleAt(log, log[2].versionId) } };
+  ok(anchoredDeactivation.axes.lifecycle === 'deactivated' && defaultCheck(anchoredDeactivation) && transferCheck(anchoredDeactivation),
+    'deactivation report policy: at sufficient anchor depth the checks still pass (P7.22, T7-080)');
+}
+for (const v of ['genesis', 'local', 'missing-resource', 'bitcoin', 'anchor-absent']) ok(readJSON(`${v}/expected-report.json`).axes.lifecycle === 'active', `${v}: lifecycle active (P7.18)`);
+for (const v of ['genesis', 'local', 'missing-resource', 'deactivated']) noPrior(readJSON(`${v}/evidence-set.json`), v);
 // T14-101: each diagnostic code carries the one rule P14.25 fixes for it.
 {
   const RULE = {
