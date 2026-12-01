@@ -123,14 +123,24 @@ export function checkOgLog(entries, author, resources, label, network = 'regtest
   let anchored = false;
   entries.forEach((entry, i) => {
     const L = `${label} entry ${i + 1}`;
-    if (i > 0) {
-      const pk = JSON.stringify(entry.parameters);
-      ok(pk === '{}' || (!entry.state.editor && pk === '{"updateKeys":[]}'), `${L}: parameters {} or, for an author entry, {"updateKeys": []} (P14.1)`);
-    }
     const s = entry.state;
+    // A deactivation: the parameter, the operation and the status agree, and nothing follows it (P6.5, P14.1, P14.4).
+    const deactivation = s.operation === 'deactivate';
+    if (i > 0) {
+      const p = entry.parameters;
+      const keys = Object.keys(p);
+      const only = (...allowed) => keys.length === allowed.length && keys.every((key) => allowed.includes(key));
+      const emptyUpdateKeys = Array.isArray(p.updateKeys) && p.updateKeys.length === 0;
+      if (deactivation) ok(!s.editor && p.deactivated === true && (only('deactivated') || (only('deactivated', 'updateKeys') && emptyUpdateKeys)),
+        `${L}: author deactivation parameters contain deactivated:true and optionally updateKeys:[] (P14.1, P6.5)`);
+      else ok(only() || (!s.editor && only('updateKeys') && emptyUpdateKeys),
+        `${L}: parameters {} or, for an author entry, {"updateKeys": []} (P14.1)`);
+    }
+    ok(s.asset.status === (deactivation ? 'deactivated' : 'active'), `${L}: status agrees with the operation (P6.5, T6-006)`);
+    if (deactivation) ok(i === entries.length - 1, `${L}: nothing follows a deactivation (P6.5, T6-004)`);
     eq(Object.keys(s).sort(), STATE, `${L}: state members (P14.4)`);
     ok(s.id === did, `${L}: id`);
-    ok(s.operation === (i === 0 ? 'create' : 'update'), `${L}: operation`);
+    ok(s.operation === (i === 0 ? 'create' : deactivation ? 'deactivate' : 'update'), `${L}: operation`);
     // The author DID is fixed; the version it names and the key may move on, never back (P5.8, T5-012, T5-039).
     ok(s.author.did === entries[0].state.author.did, `${L}: author DID fixed at genesis (P5.8)`);
     if (i > 0) ok(versionNumber(s.author.versionId) >= versionNumber(entries[i - 1].state.author.versionId), `${L}: author version not older than the previous entry's (P5.8, T5-012)`);

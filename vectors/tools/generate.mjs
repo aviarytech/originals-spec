@@ -74,6 +74,12 @@ const e2 = next(e1, {
   state: { ...e1.state, operation: 'update', asset: { ...e1.state.asset, resource: desc(v2) }, transitions: [{ from: digest(v1), to: digest(v2) }] },
 }, ogSign);
 
+// A deactivation of version 2 (P6.5), for deactivated/ only: no other vector descends from it.
+const eDeact = next(e2, {
+  versionTime: '2026-01-04T00:00:02Z', parameters: { deactivated: true },
+  state: { ...e2.state, operation: 'deactivate', asset: { ...e2.state.asset, status: 'deactivated' }, transitions: [] },
+}, ogSign);
+
 // ---------- did:webvh alias on the host (P3.6, P14.11) ----------
 const aliasTemplate = 'did:webvh:{SCID}:host.example:field-notes';
 const alias = genesis({
@@ -170,7 +176,7 @@ const missingDiag = (bytes, e) => ({
     evidence: { inputs, network: null, tip: null, depth: null },
     axes: {
       outcome: 'verified', binding: 'bound', history: 'valid', identity: 'complete', authority: 'current',
-      state: 'valid-as-of', availability: 'complete', offline: offlineOf([]), bitcoin: 'not-read',
+      state: 'valid-as-of', lifecycle: 'active', availability: 'complete', offline: offlineOf([]), bitcoin: 'not-read',
     },
     entries: [entryLabel(e1, 0, [e1], { ordering: 'claimed' })],
     signers: [{ did: AUTHOR, role: 'author', latestVersionId: vid(author.entry), source: 'genesis/author/did.jsonl', obtained: '2026-01-06T00:00:00Z', freshness: 'not-established' }],
@@ -226,7 +232,7 @@ const relSigning = key('relative-ids author assertionMethod key-1');
     evidence: { inputs, network: null, tip: null, depth: null },
     axes: {
       outcome: 'verified', binding: 'bound', history: 'valid', identity: 'complete', authority: 'current',
-      state: 'valid-as-of', availability: 'complete', offline: offlineOf([]), bitcoin: 'not-read',
+      state: 'valid-as-of', lifecycle: 'active', availability: 'complete', offline: offlineOf([]), bitcoin: 'not-read',
     },
     entries: [entryLabel(r1, 0, [r1], { ordering: 'claimed' })],
     signers: [{ did: RA, role: 'author', latestVersionId: vid(ra.entry), source: 'relative-ids/author/did.jsonl', obtained: '2026-01-06T00:00:00Z', freshness: 'not-established' }],
@@ -288,7 +294,7 @@ const rotKey2 = key('relative-ids-rotated author key-2');
     evidence: { inputs, network: null, tip: null, depth: null },
     axes: {
       outcome: 'verified', binding: 'bound', history: 'valid', identity: 'complete', authority: 'historical',
-      state: 'valid-as-of', availability: 'complete', offline: offlineOf([]), bitcoin: 'not-read',
+      state: 'valid-as-of', lifecycle: 'active', availability: 'complete', offline: offlineOf([]), bitcoin: 'not-read',
     },
     entries: [entryLabel(r1, 0, [r1], { authority: 'key-removed-since', ordering: 'claimed' })],
     signers: [{ did: RD, role: 'author', latestVersionId: vid(v2a), source: 'relative-ids-rotated/author/did.jsonl', obtained: '2026-01-06T00:00:00Z', freshness: 'not-established' }],
@@ -317,7 +323,7 @@ const rotKey2 = key('relative-ids-rotated author key-2');
     evidence: { inputs: evidence.inputs, network: null, tip: null, depth: null },
     axes: {
       outcome: 'verified', binding: 'bound', history: 'valid', identity: 'complete', authority: 'current',
-      state: 'valid-as-of', availability: 'complete', offline: offlineOf([]), bitcoin: 'not-read',
+      state: 'valid-as-of', lifecycle: 'active', availability: 'complete', offline: offlineOf([]), bitcoin: 'not-read',
     },
     entries: [e1, e2].map((e, i, a) => entryLabel(e, i, a, { ordering: 'claimed' })),
     signers: [{ did: AUTHOR, role: 'author', latestVersionId: vid(author.entry), source: 'package', obtained: '2026-01-06T00:00:00Z', freshness: 'not-established' }],
@@ -343,11 +349,38 @@ const rotKey2 = key('relative-ids-rotated author key-2');
     evidence: { inputs, network: null, tip: null, depth: null },
     axes: {
       outcome: 'verified', binding: 'bound', history: 'valid', identity: 'complete', authority: 'current',
-      state: 'valid-as-of', availability: 'partial', offline: offlineOf(diagnostics), bitcoin: 'not-read',
+      state: 'valid-as-of', lifecycle: 'active', availability: 'partial', offline: offlineOf(diagnostics), bitcoin: 'not-read',
     },
     entries: [e1, e2].map((e, i, a) => entryLabel(e, i, a, { ordering: 'claimed' })),
     signers: [{ did: AUTHOR, role: 'author', latestVersionId: vid(author.entry), source: 'missing-resource/author/did.jsonl', obtained: '2026-01-06T00:00:00Z', freshness: 'not-established' }],
     diagnostics,
+  }));
+}
+
+// ---------- deactivated/: a valid deactivation, loose inputs (P6.5, P7.18 lifecycle) ----------
+{
+  put('deactivated/asset/did.jsonl', logOf(e1, e2, eDeact));
+  put('deactivated/author/did.jsonl', authorLog);
+  put('deactivated/resources/v1.md', v1);
+  put('deactivated/resources/v2.md', v2);
+  const inputs = [
+    { kind: 'log', source: 'deactivated/asset/did.jsonl', digest: digest(utf8(logOf(e1, e2, eDeact))) },
+    { kind: 'signer-history', source: 'deactivated/author/did.jsonl', digest: digest(utf8(authorLog)) },
+    { kind: 'resource', source: 'deactivated/resources/v1.md', digest: digest(v1) },
+    { kind: 'resource', source: 'deactivated/resources/v2.md', digest: digest(v2) },
+  ];
+  const evidence = { original: OG, checkpoint: null, inputs, signerHistories: [{ did: AUTHOR, source: 'deactivated/author/did.jsonl', obtained: '2026-01-06T00:00:00Z' }], network: null, tip: null, depth: null };
+  put('deactivated/evidence-set.json', json(evidence));
+  put('deactivated/expected-report.json', json({
+    type: 'OriginalsVerificationReport', profile: PROFILE, original: OG, checkpoint: vid(eDeact),
+    evidence: { inputs, network: null, tip: null, depth: null },
+    axes: {
+      outcome: 'verified', binding: 'bound', history: 'valid', identity: 'complete', authority: 'current',
+      state: 'valid-as-of', lifecycle: 'deactivated', availability: 'complete', offline: offlineOf([]), bitcoin: 'not-read',
+    },
+    entries: [e1, e2, eDeact].map((e, i, a) => entryLabel(e, i, a, { ordering: 'claimed' })),
+    signers: [{ did: AUTHOR, role: 'author', latestVersionId: vid(author.entry), source: 'deactivated/author/did.jsonl', obtained: '2026-01-06T00:00:00Z', freshness: 'not-established' }],
+    diagnostics: [],
   }));
 }
 
@@ -444,7 +477,7 @@ const rotKey2 = key('relative-ids-rotated author key-2');
     evidence: { inputs, network: 'regtest', tip, depth: 1 },
     axes: {
       outcome: 'verified', binding: 'bound', history: 'valid', identity: 'complete', authority: 'current',
-      state: 'current', availability: 'partial', offline: offlineOf([missingDiag(v1, e1)]), bitcoin: 'anchored',
+      state: 'current', lifecycle: 'active', availability: 'partial', offline: offlineOf([missingDiag(v1, e1)]), bitcoin: 'anchored',
     },
     entries: all.map((e, i, a) => entryLabel(e, i, a, i < 3 ? { ordering: 'existed-by-block', block: 102 } : { ordering: 'chain-ordered', block: 102 })),
     signers: [{ did: AUTHOR, role: 'author', latestVersionId: vid(author.entry), source: AUTHOR_URL, obtained: RESOLVED_AT, freshness: 'not-established' }],
@@ -486,7 +519,7 @@ const rotKey2 = key('relative-ids-rotated author key-2');
     evidence: { inputs, network: 'regtest', tip, depth: 1 },
     axes: {
       outcome: 'verified', binding: 'bound', history: 'valid', identity: 'complete', authority: 'current',
-      state: 'valid-as-of', availability: 'complete', offline: offlineOf(diagnostics), bitcoin: 'not-anchored',
+      state: 'valid-as-of', lifecycle: 'active', availability: 'complete', offline: offlineOf(diagnostics), bitcoin: 'not-anchored',
     },
     entries: [
       ...[e1, e2, e3].map((e, i, a) => entryLabel(e, i, a, { ordering: 'claimed' })),
@@ -501,7 +534,7 @@ put('index.json', json({
   ...COMMON,
   description: 'Provisional test vectors for did:og ' + PROFILE + '. See README.md.',
   alias: ALIAS, anchoringAlias: BTCO,
-  entries: { e1: vid(e1), e2: vid(e2), e3: vid(e3), e3stale: vid(e3stale), e4: vid(e4) },
+  entries: { e1: vid(e1), e2: vid(e2), e3: vid(e3), e3stale: vid(e3stale), e4: vid(e4), deactivation: vid(eDeact) },
   keys: Object.fromEntries([authorUpdate, authorSigning, aliasUpdate, relUpdate, relSigning, rotUpdate, rotKey1, rotKey2].map((k) => [k.label, { seed: `SHA-256("originals-spec test vector seed: ${k.label}")`, multikey: k.multikey }])),
 }));
 

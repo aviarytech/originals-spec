@@ -4,7 +4,7 @@ All requirements here are proposed. A conformance claim needs a named, pinned Or
 
 ### Proposed minimum test matrix
 
-The matrix has 461 rows, grouped by the section of the first rule each tests. Every row has:
+The matrix has 462 rows, grouped by the section of the first rule each tests. Every row has:
 
 - an **ID**, `T<section>-<number>`. IDs are stable: a row keeps its ID when rows are added or moved, a new row takes the next unused number in its section, and the number of a removed row is never reused. Fixtures and reports cite rows by ID. Retired IDs: T9-110, T9-137, T9-138 and T9-139 (22 November 2026, when comparison against a prior result was removed), T9-069, T9-071 and T9-072 (22 November 2026, when inscribed signer histories were removed, D22), and T9-070 and T14-027 (22 November 2026, whose rows D22 had given new content, now at T9-144 and T14-105);
 - an **actor**: a *verifier* (including a resolver or reader), a *writer* (the part of the SDK that makes entries, packages, carriers and inscriptions), a *host* (P6.7, P9.7, P14.11) or the *SDK* as a whole, including its signing display and storage;
@@ -237,6 +237,7 @@ For T3-014, use the `hosted/` vector’s served alias log, asset log and signer 
 | T7-077 | verifier | Evidence set with several verifying logs for one did:vh or did:webvh signer: (a) one reaching a higher version number than the others; (b) two branches forked at the same highest number; each in any input order | (a) `latestVersionId` that highest-numbered version, with the `source`, `obtained` and `freshness` of a log that holds it; (b) the versionId first in code-point order at that number; the same report in any input order | P7.8, P14.25, P9.33 |
 | T7-078 | verifier | Report, written as JSON, of an entry for which the verifier warns of a newer signer version that removes its key (T7-006) | The warning is neither a member nor a diagnostic of the P14.25 report; it is presentation only | P7.8, P14.25 |
 | T7-079 | verifier, SDK | Verifier that verified an anchored Original with a did:webvh signer’s resolved log, verifying it again when the host serves a log truncated before the version an inscribed entry names, or none | Its retained copy is in the evidence set with its own source and time obtained; the entry is checked at the version it names, as before | P7.8, P9.33, P7.17 |
+| T7-080 | verifier, interface | Log whose reported checkpoint is a valid deactivation (`vectors/og-1.0-draft.1/deactivated/`); the same deactivation inscribed on the anchoring sat with every publication at the transfer depth | `lifecycle` `deactivated`; the default check passes off Bitcoin and the transfer check passes on it; an interface that shows either check shows `deactivated` beside it. Every other vector reports `lifecycle` `active` | P7.18, P7.22, P6.5 |
 
 #### Private use and fetching (§8)
 
@@ -483,7 +484,7 @@ For T3-014, use the `hosted/` vector’s served alias log, asset log and signer 
 | T14-072 | verifier | Signer DID history of 1,000 / 1,001 versions | Accepted, if otherwise valid / reported with `history` `limit-exceeded`; never complete | P14.13, P7.7 |
 | T14-073 | verifier | `editors` with 32 / 33 grants | Accepted, if otherwise valid / rejected | P14.13, P5.15 |
 | T14-074 | verifier | `supersedes` with 8 distinct versionIds of entries it may supersede | Accepted, if otherwise valid | P14.13, P6.9 |
-| T14-075 | verifier | Each evidence set in `vectors/og-1.0-draft.1/` (`genesis/`, `local/`, `missing-resource/`, `bitcoin/`, `anchor-absent/`), with no network | A report equal to that vector’s `expected-report.json` | P14.25, P14.26, P7.17 |
+| T14-075 | verifier | Each evidence set in `vectors/og-1.0-draft.1/` (`genesis/`, `local/`, `missing-resource/`, `deactivated/`, `bitcoin/`, `anchor-absent/`), with no network | A report equal to that vector’s `expected-report.json` | P14.25, P14.26, P7.17 |
 | T14-076 | writer | The vector Original’s entries, resources and signer log, packaged and inscribed as in `vectors/og-1.0-draft.1/` | Byte-identical `evidence.zip`; envelopes with the same fields in the same order; metadata that decodes to the same JSON values as the vector’s, its map members in any order | P14.26, P14.10, P14.12 |
 | T14-077 | verifier | Evidence package whose manifest `checkpoint` is not an entry of `asset/did.jsonl`, or whose `head` is not its last entry | Rejected | P14.10 |
 | T14-078 | writer | Inscription metadata and envelope fields | Map members in any order, at every level; envelope fields in ord 0.29.1’s order; a reader accepts any order of members, and of fields that ord accepts | P14.12 |
@@ -525,8 +526,8 @@ Each core rule and the number of rows that test it. Every core rule has at least
 - Section 3: P3.1 (2), P3.2 (2), P3.3 (4), P3.4 (1), P3.5 (5), P3.6 (5), P3.7 (1), P3.8 (4), P3.9 (4).
 - Section 4: P4.1 (2), P4.2 (2), P4.3 (1), P4.4 (5), P4.5 (1), P4.6 (2).
 - Section 5: P5.1 (2), P5.2 (2), P5.3 (10), P5.4 (2), P5.5 (2), P5.6 (5), P5.7 (3), P5.8 (6), P5.9 (2), P5.10 (2), P5.11 (3), P5.12 (2), P5.13 (20), P5.14 (9), P5.15 (6), P5.16 (9), P5.17 (3), P5.18 (8).
-- Section 6: P6.1 (1), P6.2 (1), P6.3 (1), P6.4 (1), P6.5 (9), P6.6 (6), P6.7 (6), P6.8 (3), P6.9 (13).
-- Section 7: P7.1 (4), P7.2 (1), P7.3 (1), P7.4 (7), P7.5 (8), P7.6 (1), P7.7 (5), P7.8 (11), P7.9 (5), P7.10 (2), P7.11 (1), P7.12 (5), P7.13 (7), P7.14 (8), P7.15 (6), P7.16 (4), P7.17 (17), P7.18 (9), P7.19 (10), P7.20 (12), P7.21 (9), P7.22 (15), P7.23 (1).
+- Section 6: P6.1 (1), P6.2 (1), P6.3 (1), P6.4 (1), P6.5 (10), P6.6 (6), P6.7 (6), P6.8 (3), P6.9 (13).
+- Section 7: P7.1 (4), P7.2 (1), P7.3 (1), P7.4 (7), P7.5 (8), P7.6 (1), P7.7 (5), P7.8 (11), P7.9 (5), P7.10 (2), P7.11 (1), P7.12 (5), P7.13 (7), P7.14 (8), P7.15 (6), P7.16 (4), P7.17 (17), P7.18 (10), P7.19 (10), P7.20 (12), P7.21 (9), P7.22 (16), P7.23 (1).
 - Section 8: P8.1 (1), P8.2 (1), P8.3 (2), P8.4 (2), P8.5 (14).
 - Section 9: P9.1 (1), P9.2 (2), P9.3 (1), P9.4 (1), P9.5 (9), P9.6 (3), P9.7 (3), P9.8 (1), P9.9 (1), P9.10 (15), P9.11 (4), P9.12 (8), P9.13 (9), P9.14 (1), P9.15 (42), P9.16 (16), P9.17 (25), P9.18 (15), P9.30 (27), P9.31 (11), P9.32 (7), P9.33 (32), P9.34 (7), P9.35 (5), P9.36 (5).
 - Section 14: P14.1 (12), P14.2 (4), P14.3 (10), P14.4 (11), P14.5 (11), P14.6 (6), P14.7 (3), P14.8 (8), P14.9 (3), P14.10 (11), P14.11 (2), P14.12 (21), P14.13 (18), P14.14 (6), P14.15 (4), P14.16 (15), P14.17 (9), P14.25 (26), P14.26 (7), P14.27 (3), P14.28 (3), P14.29 (3).

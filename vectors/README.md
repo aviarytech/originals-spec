@@ -73,6 +73,10 @@ This vector is **synthetic**. No regtest chain produced these transactions or bl
 
 The negative case for P7.21: the loose inputs of `local/` (the asset log through entry 2 and the author's history) with only resource version 2 supplied. The report has `availability` `partial`, `offline` `needs-external` and one `resource-missing` diagnostic naming version 1's digest and entry 1; `outcome` is still `verified`.
 
+### `deactivated/`
+
+The local log through entry 2, then a valid deactivation of version 2 (P6.5): its parameters are `{"deactivated": true}`, its operation `deactivate` and its status `deactivated`. The inputs are loose, as in `missing-resource/`, with both resource versions. The report is `verified`, `valid-as-of` the deactivation, with `lifecycle` `deactivated` (P7.18); the default check passes (P7.22, T7-080). Every other vector reports `lifecycle` `active`.
+
 ### `anchor-absent/`
 
 Also **synthetic**. The same Original's anchored log, as a copy, with the anchoring sat read in full at a tip that holds no inscription on it, as after a reorganization from block 101 removed its anchoring publication (P9.5). No earlier report is an input (P7.17); a caller that wants to know what changed compares two reports.
