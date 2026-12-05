@@ -2,7 +2,7 @@
 // fixture keys; the normal checker independently verifies the OG publication.
 // The BTCO leg is a fixture-scoped adapter for the pinned v0.2.0 method, not a
 // production resolver or a claim that a live network was queried.
-import { cbor, digest, envelope, genesis, key, next, proof, utf8 } from './lib.mjs';
+import { cbor, digest, envelope, genesis, hybrid, key, next, pqKey, utf8 } from './lib.mjs';
 import { decodeCbor, eq, ok, parseLines } from './verify-lib.mjs';
 import { computeReport } from '../regtest/report.mjs';
 import { defaultCheck } from './report-lib.mjs';
@@ -20,14 +20,13 @@ export async function checkBtcoLookupCoexistence(authorHistory) {
   const didMetadata = cbor(document);
 
   const author = parseLines(authorHistory.bytes, 'BTCO lookup fixture author')[0];
-  const authorRef = { did: author.state.id, verificationMethod: author.state.assertionMethod[0], versionId: author.versionId };
-  const authorKey = key('author assertionMethod key-1');
-  const sign = (entry) => proof(authorKey, entry, authorRef.verificationMethod);
+  const authorRef = { did: author.state.id, verificationMethod: author.state.assertionMethod[0], pqVerificationMethod: author.state.assertionMethod[1], versionId: author.versionId };
+  const sign = hybrid(key('author assertionMethod key-1'), pqKey('author assertionMethod pq-1'), authorRef);
   const body = utf8('BTCO coexistence fixture\n');
   const resource = { mediaType: 'text/plain', size: body.length, digest: digest(body) };
   const g = genesis({
     versionId: '{SCID}', versionTime: '2026-01-02T00:00:00Z',
-    parameters: { method: 'og:1.0-draft.1', scid: '{SCID}', updateKeys: [] },
+    parameters: { method: 'og:1.0-draft.2', scid: '{SCID}', updateKeys: [] },
     state: { id: 'did:og:{SCID}', operation: 'create', author: authorRef,
       asset: { name: 'BTCO coexistence', status: 'active', network, resource, aliases: [] },
       transitions: [{ from: null, to: resource.digest }] },

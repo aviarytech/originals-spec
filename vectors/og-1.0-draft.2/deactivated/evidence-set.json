@@ -1,0 +1,36 @@
+{
+  "original": "did:og:QmcjcbDsJ85CernjrJwkbRZxz5ncdew3733BQv4V1wEDup",
+  "checkpoint": null,
+  "inputs": [
+    {
+      "kind": "log",
+      "source": "deactivated/asset/did.jsonl",
+      "digest": "zQmcFTjVAdYTgMxJnpPyeG5ULZvKYdGZxkpwLKsdEQrSB2D"
+    },
+    {
+      "kind": "signer-history",
+      "source": "deactivated/author/did.jsonl",
+      "digest": "zQmSk19SUfTkBQN1ZdSvngnY2uMeeXM7vDwXLPwwa7gH1NB"
+    },
+    {
+      "kind": "resource",
+      "source": "deactivated/resources/v1.md",
+      "digest": "zQmdvFJ4gaexH7x5R8H7o6Zbykni8wMNyN1ezdMLrVEa9Ng"
+    },
+    {
+      "kind": "resource",
+      "source": "deactivated/resources/v2.md",
+      "digest": "zQmdf9zvPuv82WucP7Zwewjo6X3ZSMv6SW5chhKoJSm3jm6"
+    }
+  ],
+  "signerHistories": [
+    {
+      "did": "did:webvh:QmSBDBytTt3crDikH2abC5Q3cWrMWY9TvoGr8BJGExGJPj:author.example",
+      "source": "deactivated/author/did.jsonl",
+      "obtained": "2026-01-06T00:00:00Z"
+    }
+  ],
+  "network": null,
+  "tip": null,
+  "depth": null
+}

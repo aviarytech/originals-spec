@@ -1,0 +1,79 @@
+{
+  "type": "OriginalsVerificationReport",
+  "profile": "og:1.0-draft.2",
+  "original": "did:og:QmcjcbDsJ85CernjrJwkbRZxz5ncdew3733BQv4V1wEDup",
+  "checkpoint": "3-QmfJ8AQzuRhGF1yMX6nUcWu8s7AisdfR7KH1BNjA29kP1o",
+  "evidence": {
+    "inputs": [
+      {
+        "kind": "log",
+        "source": "deactivated/asset/did.jsonl",
+        "digest": "zQmcFTjVAdYTgMxJnpPyeG5ULZvKYdGZxkpwLKsdEQrSB2D"
+      },
+      {
+        "kind": "signer-history",
+        "source": "deactivated/author/did.jsonl",
+        "digest": "zQmSk19SUfTkBQN1ZdSvngnY2uMeeXM7vDwXLPwwa7gH1NB"
+      },
+      {
+        "kind": "resource",
+        "source": "deactivated/resources/v1.md",
+        "digest": "zQmdvFJ4gaexH7x5R8H7o6Zbykni8wMNyN1ezdMLrVEa9Ng"
+      },
+      {
+        "kind": "resource",
+        "source": "deactivated/resources/v2.md",
+        "digest": "zQmdf9zvPuv82WucP7Zwewjo6X3ZSMv6SW5chhKoJSm3jm6"
+      }
+    ],
+    "network": null,
+    "tip": null,
+    "depth": null
+  },
+  "axes": {
+    "outcome": "verified",
+    "binding": "bound",
+    "history": "valid",
+    "identity": "complete",
+    "authority": "current",
+    "state": "valid-as-of",
+    "lifecycle": "deactivated",
+    "availability": "complete",
+    "offline": "self-contained",
+    "bitcoin": "not-read"
+  },
+  "entries": [
+    {
+      "versionId": "1-QmczGe4MXQ1pNSdPhPbm16iHU4rYV37jxS3LDfGGppwiXp",
+      "status": "accepted",
+      "authority": "current-key",
+      "endorsed": true,
+      "ordering": "claimed"
+    },
+    {
+      "versionId": "2-QmTCv5wtBYTUGwwyFnQFgAWX7A2BLgFjzZGGy9UYVUAVwi",
+      "status": "accepted",
+      "authority": "current-key",
+      "endorsed": true,
+      "ordering": "claimed"
+    },
+    {
+      "versionId": "3-QmfJ8AQzuRhGF1yMX6nUcWu8s7AisdfR7KH1BNjA29kP1o",
+      "status": "accepted",
+      "authority": "current-key",
+      "endorsed": false,
+      "ordering": "claimed"
+    }
+  ],
+  "signers": [
+    {
+      "did": "did:webvh:QmSBDBytTt3crDikH2abC5Q3cWrMWY9TvoGr8BJGExGJPj:author.example",
+      "role": "author",
+      "latestVersionId": "1-Qmbx28i7ixkLR6CQKZgamfC9RVepZoM7KCUCtBta46YniE",
+      "source": "deactivated/author/did.jsonl",
+      "obtained": "2026-01-06T00:00:00Z",
+      "freshness": "not-established"
+    }
+  ],
+  "diagnostics": []
+}

@@ -1,0 +1,91 @@
+{
+  "type": "OriginalsVerificationReport",
+  "profile": "og:1.0-draft.2",
+  "original": "did:og:QmcjcbDsJ85CernjrJwkbRZxz5ncdew3733BQv4V1wEDup",
+  "checkpoint": "3-QmaVrj2GkzkHM34xmsgHqESM2HC8jqc9K59jjYmXCk4ZcH",
+  "evidence": {
+    "inputs": [
+      {
+        "kind": "log",
+        "source": "anchor-absent/did.jsonl",
+        "digest": "zQmRN9nbX6eRKVP6nwxXpKYXsUYA2gB8xLype9brifijwLG"
+      },
+      {
+        "kind": "signer-history",
+        "source": "anchor-absent/author/did.jsonl",
+        "digest": "zQmSk19SUfTkBQN1ZdSvngnY2uMeeXM7vDwXLPwwa7gH1NB"
+      },
+      {
+        "kind": "resource",
+        "source": "anchor-absent/resources/v1.md",
+        "digest": "zQmdvFJ4gaexH7x5R8H7o6Zbykni8wMNyN1ezdMLrVEa9Ng"
+      },
+      {
+        "kind": "resource",
+        "source": "anchor-absent/resources/v2.md",
+        "digest": "zQmdf9zvPuv82WucP7Zwewjo6X3ZSMv6SW5chhKoJSm3jm6"
+      },
+      {
+        "kind": "sat-read",
+        "source": "anchor-absent/sat-read.json",
+        "digest": "zQmRdYQRX3MALBWqwXA7dz5xM99DYHGoSNefMcQaud4qvUE"
+      }
+    ],
+    "network": "regtest",
+    "tip": {
+      "height": 111,
+      "hash": "46a656aa6f7171862e5f9d8274ff44ea43380818eeb2e33924b06150dd675faa"
+    },
+    "depth": 1
+  },
+  "axes": {
+    "outcome": "verified",
+    "binding": "bound",
+    "history": "valid",
+    "identity": "complete",
+    "authority": "current",
+    "state": "valid-as-of",
+    "lifecycle": "active",
+    "availability": "complete",
+    "offline": "self-contained",
+    "bitcoin": "not-anchored"
+  },
+  "entries": [
+    {
+      "versionId": "1-QmczGe4MXQ1pNSdPhPbm16iHU4rYV37jxS3LDfGGppwiXp",
+      "status": "accepted",
+      "authority": "current-key",
+      "endorsed": true,
+      "ordering": "claimed"
+    },
+    {
+      "versionId": "2-QmTCv5wtBYTUGwwyFnQFgAWX7A2BLgFjzZGGy9UYVUAVwi",
+      "status": "accepted",
+      "authority": "current-key",
+      "endorsed": true,
+      "ordering": "claimed"
+    },
+    {
+      "versionId": "3-QmaVrj2GkzkHM34xmsgHqESM2HC8jqc9K59jjYmXCk4ZcH",
+      "status": "accepted",
+      "authority": "current-key",
+      "endorsed": false,
+      "ordering": "claimed"
+    },
+    {
+      "versionId": "4-QmSUUy9GVsMUHi9ib9zijcamoa5mqVNYnXUMzwQCzXp8of",
+      "status": "ignored"
+    }
+  ],
+  "signers": [
+    {
+      "did": "did:webvh:QmSBDBytTt3crDikH2abC5Q3cWrMWY9TvoGr8BJGExGJPj:author.example",
+      "role": "author",
+      "latestVersionId": "1-Qmbx28i7ixkLR6CQKZgamfC9RVepZoM7KCUCtBta46YniE",
+      "source": "anchor-absent/author/did.jsonl",
+      "obtained": "2026-01-06T00:00:00Z",
+      "freshness": "not-established"
+    }
+  ],
+  "diagnostics": []
+}

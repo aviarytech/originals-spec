@@ -1,0 +1,60 @@
+{
+  "type": "OriginalsVerificationReport",
+  "profile": "og:1.0-draft.2",
+  "original": "did:og:QmXaxqhZtFeoWyyEhBN3dWKmFCRtkgynyk18zqcQ9WfrA6",
+  "checkpoint": "1-QmPu8s6oSvubnpeMRFbPf2wz1ryuwC4J92CyKejk3Qx2jj",
+  "evidence": {
+    "inputs": [
+      {
+        "kind": "log",
+        "source": "relative-ids-rotated/did.jsonl",
+        "digest": "zQmSsdAmcvpLW1FYAGDXFqS65YZ4QpC41sDj2rjVxmuL854"
+      },
+      {
+        "kind": "signer-history",
+        "source": "relative-ids-rotated/author/did.jsonl",
+        "digest": "zQmbByRXWoXpwBUTaWW9Zqj7kiEUqbiMwY1K6U7YKRcMCbj"
+      },
+      {
+        "kind": "resource",
+        "source": "relative-ids-rotated/resources/v1.md",
+        "digest": "zQmdvFJ4gaexH7x5R8H7o6Zbykni8wMNyN1ezdMLrVEa9Ng"
+      }
+    ],
+    "network": null,
+    "tip": null,
+    "depth": null
+  },
+  "axes": {
+    "outcome": "verified",
+    "binding": "bound",
+    "history": "valid",
+    "identity": "complete",
+    "authority": "historical",
+    "state": "valid-as-of",
+    "lifecycle": "active",
+    "availability": "complete",
+    "offline": "self-contained",
+    "bitcoin": "not-read"
+  },
+  "entries": [
+    {
+      "versionId": "1-QmPu8s6oSvubnpeMRFbPf2wz1ryuwC4J92CyKejk3Qx2jj",
+      "status": "accepted",
+      "authority": "key-removed-since",
+      "endorsed": false,
+      "ordering": "claimed"
+    }
+  ],
+  "signers": [
+    {
+      "did": "did:webvh:QmbJaCF7bqHxYtZN63PyQqPNu514D7nXsF5AX9RFBKV4jG:rotated.example",
+      "role": "author",
+      "latestVersionId": "2-QmRNzKFG3fwjJq5vy6cHN5xvqxuDVeYXeekYM7kX5Eqbek",
+      "source": "relative-ids-rotated/author/did.jsonl",
+      "obtained": "2026-01-06T00:00:00Z",
+      "freshness": "not-established"
+    }
+  ],
+  "diagnostics": []
+}
