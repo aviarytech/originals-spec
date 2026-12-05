@@ -64,6 +64,16 @@ D26 **Post-quantum hybrid signatures.** Decided (5 December 2026, owner decision
 - **What it does not cover.** The hybrid secures the asset log. A signer DID’s own log is secured by its method: did:webvh and did:vh logs by Ed25519 update keys, and a did:btco DID by whoever can spend the output holding its sat. An adversary who can break those can add a version listing keys of their own and sign entries naming it; entries naming earlier versions stay protected. Bitcoin outputs, and with them the holder of an anchoring sat, are as safe as Bitcoin’s keys (section 11). Post-quantum security for those depends on the DID methods and on Bitcoin.
 - **Open.** Whether a later method version drops Ed25519 once ML-DSA has matured; whether to add SLH-DSA, a hash-based suite, as a fallback; and the same question for read requests in the experimental additions, which are not log entries.
 
+D27 **Quantum exposure of Bitcoin keys: hash-based outputs and rotation.** Open (5 December 2026, raised by the owner). The hybrid signature of D26 protects the asset log, not the Bitcoin outputs that hold an anchoring sat or a did:btco DID’s sat (P9.11, P5.13). secp256k1 cannot itself be made quantum-safe; what a profile can do is keep its public keys off the chain for as long as possible, so that little is exposed at any time. Today ord moves sats with Taproot (P2TR, `bc1p…`) outputs, whose output key is in the scriptPubKey and so exposed for as long as the sat sits there. A hash-based output, such as P2WPKH (`bc1q…`), shows only a hash of its key until it is spent, which exposes the key only while the spending transaction waits to confirm. The questions:
+
+- whether a writer SHOULD, or MUST, move the anchoring sat after each Originals publication, and a did:btco DID’s sat after each of its versions, to a fresh hash-based output whose key has never appeared on chain, and never reuse an address (P9.17, P9.32, P5.13);
+- whether the holder, and the writer’s routing checks of P5.13, should report or warn about an anchoring sat held in an output whose key is exposed, including any P2TR output and any reused address (P9.11, P14.25);
+- what a spend still exposes, since the key is revealed while the spending transaction is unconfirmed, and whether a profile should prefer transaction relay that keeps that time short;
+- whether ord and Ordinals wallets, which assume Taproot, track and spend sats in hash-based outputs reliably enough to rely on, across the pinned ord release line [S31];
+- whether to adopt a quantum-resistant output type when Bitcoin has one, such as the type BIP-360 proposes, and how an anchoring sat moves to it.
+
+Until this is decided nothing changes: the holder of an anchoring sat and the controller of a did:btco DID are as secure as the Bitcoin keys that hold them, which section 11 records.
+
 Rulings on minor findings (21 November 2026, owner decisions from the design review):
 
 - A change of a resource’s mediaType alone, on the same digest, is valid and is a new version (P4.4, P14.6; D5).
@@ -114,7 +124,7 @@ Every open or provisional choice, the rules it affects and what it blocks. An **
 |---|---|---|---|
 | Confirming the provisional asset state schema, entry state fields, `og:1.0-draft.2` method value and derived DID document | [D1](#d1), [D4](#d4) | P14.1–P14.9 | Interoperable release |
 | Confirming the `mldsa44-jcs-2024` cryptosuite identifier, its multicodec prefix and base64url encodings as the W3C draft [S32] becomes stable | [D26](#d26) | P5.12, P14.8 | Interoperable release |
-| Post-quantum update keys in the signer DID methods (did:webvh, did:vh, did:btco) and post-quantum Bitcoin outputs | [D26](#d26) | P5.8, P5.13, section 11 | Nothing; the asset log is protected meanwhile, and the residual risk is stated in section 11 |
+| Post-quantum update keys in the signer DID methods (did:webvh, did:vh, did:btco) and post-quantum Bitcoin outputs, including moving sats to fresh hash-based outputs | [D26](#d26), [D27](#d27) | P5.8, P5.13, section 11 | Nothing; the asset log is protected meanwhile, and the residual risk is stated in section 11 |
 | Confirming the provisional bundle format and hosting layout | [D3](#d3), [D4](#d4) | P14.10, P14.11 | Interoperable release |
 | Confirming the provisional carried-log carriers, their media types and the JSON member name; removing a JSON member that is not the root object’s last; and a text block’s line ends for a version with mixed line ends and its trailing whitespace | [D4](#d4) | P7.11–P7.16, P14.14–P14.17 | Interoperable release |
 | Confirming the provisional test vectors, the manifest schema, the exact ZIP bytes and the JSON form of a verification report, and regenerating the vectors whenever a choice they depend on changes, with the asset-log draft number governed by P14.1 and the ruling above | [D4](#d4), [D21](#d21) | P14.10, P14.25, P14.26, section 12 | Interoperable release |
