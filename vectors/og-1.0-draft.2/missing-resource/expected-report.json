@@ -1,14 +1,14 @@
 {
   "type": "OriginalsVerificationReport",
   "profile": "og:1.0-draft.2",
-  "original": "did:og:QmcjcbDsJ85CernjrJwkbRZxz5ncdew3733BQv4V1wEDup",
-  "checkpoint": "2-QmTCv5wtBYTUGwwyFnQFgAWX7A2BLgFjzZGGy9UYVUAVwi",
+  "original": "did:og:QmYWazogHoL7D2eqkKiMoJErVjrKNspfNSNsbUoGKTiyEj",
+  "checkpoint": "2-Qmd2cenvJRpSALEGYXHaLUi6txVDCZkGfkiEiQSv3T3wo5",
   "evidence": {
     "inputs": [
       {
         "kind": "log",
         "source": "missing-resource/asset/did.jsonl",
-        "digest": "zQmNWmuZmEwgqGhwGWLnWreAWCmhygqVrS51mBe41t2yEiR"
+        "digest": "zQmVBBZ6DnDYpbjeEKb5zS8qJCENgDWn8D9AxAqFY6pydQd"
       },
       {
         "kind": "signer-history",
@@ -39,14 +39,14 @@
   },
   "entries": [
     {
-      "versionId": "1-QmczGe4MXQ1pNSdPhPbm16iHU4rYV37jxS3LDfGGppwiXp",
+      "versionId": "1-QmNwnLrjxzLrrUGSZy6L67eRhKVig7TCgbujsiRFmLr4o3",
       "status": "accepted",
       "authority": "current-key",
       "endorsed": true,
       "ordering": "claimed"
     },
     {
-      "versionId": "2-QmTCv5wtBYTUGwwyFnQFgAWX7A2BLgFjzZGGy9UYVUAVwi",
+      "versionId": "2-Qmd2cenvJRpSALEGYXHaLUi6txVDCZkGfkiEiQSv3T3wo5",
       "status": "accepted",
       "authority": "current-key",
       "endorsed": false,
@@ -70,7 +70,7 @@
       "item": {
         "kind": "resource",
         "id": "zQmdvFJ4gaexH7x5R8H7o6Zbykni8wMNyN1ezdMLrVEa9Ng",
-        "versionId": "1-QmczGe4MXQ1pNSdPhPbm16iHU4rYV37jxS3LDfGGppwiXp"
+        "versionId": "1-QmNwnLrjxzLrrUGSZy6L67eRhKVig7TCgbujsiRFmLr4o3"
       },
       "reason": "The evidence set does not hold the bytes of this resource version."
     }

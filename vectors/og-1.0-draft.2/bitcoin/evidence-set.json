@@ -1,5 +1,5 @@
 {
-  "original": "did:og:QmcjcbDsJ85CernjrJwkbRZxz5ncdew3733BQv4V1wEDup",
+  "original": "did:og:QmYWazogHoL7D2eqkKiMoJErVjrKNspfNSNsbUoGKTiyEj",
   "checkpoint": null,
   "inputs": [
     {
@@ -10,12 +10,12 @@
     {
       "kind": "inscription",
       "source": "index:bcbdc0375c141a6ae45685da65010aa15f92401baf8c3cdb36a290b97d3a08dbi0",
-      "digest": "zQmQyHUbsdpvN96Seg2Y4cL3NKKchdLkhM1yXYPz6HRYzLx"
+      "digest": "zQmZbjrD16P3Fbj2ez8V1GUyLYDaueJtSphQ9mQbrB9LoUA"
     },
     {
       "kind": "inscription",
       "source": "index:53455ef2c9378bbc138bd1264b8ec7cfd50d8bb5bafade2e034c2eca22ddcdc5i0",
-      "digest": "zQmaXeufEBwS5AiYAGTY4Ffo3BBLTLzLwwNHMnGvNkeWSHg"
+      "digest": "zQmR4NVKyRPekNn3aFfGLr1xy7VXdXx6Ef8HrsL6Fbu6tk6"
     },
     {
       "kind": "signer-history",

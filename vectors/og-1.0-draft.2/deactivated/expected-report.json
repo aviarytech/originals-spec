@@ -1,14 +1,14 @@
 {
   "type": "OriginalsVerificationReport",
   "profile": "og:1.0-draft.2",
-  "original": "did:og:QmcjcbDsJ85CernjrJwkbRZxz5ncdew3733BQv4V1wEDup",
-  "checkpoint": "3-QmfJ8AQzuRhGF1yMX6nUcWu8s7AisdfR7KH1BNjA29kP1o",
+  "original": "did:og:QmYWazogHoL7D2eqkKiMoJErVjrKNspfNSNsbUoGKTiyEj",
+  "checkpoint": "3-QmcLeS8PYU1rfgryTVo8JzRrMRTn1bwdZjfip4jL8N119z",
   "evidence": {
     "inputs": [
       {
         "kind": "log",
         "source": "deactivated/asset/did.jsonl",
-        "digest": "zQmcFTjVAdYTgMxJnpPyeG5ULZvKYdGZxkpwLKsdEQrSB2D"
+        "digest": "zQmb89rWchRXTYNVrP3QHMCZckfvtFo77ouBL6CeAB4BKf2"
       },
       {
         "kind": "signer-history",
@@ -44,21 +44,21 @@
   },
   "entries": [
     {
-      "versionId": "1-QmczGe4MXQ1pNSdPhPbm16iHU4rYV37jxS3LDfGGppwiXp",
+      "versionId": "1-QmNwnLrjxzLrrUGSZy6L67eRhKVig7TCgbujsiRFmLr4o3",
       "status": "accepted",
       "authority": "current-key",
       "endorsed": true,
       "ordering": "claimed"
     },
     {
-      "versionId": "2-QmTCv5wtBYTUGwwyFnQFgAWX7A2BLgFjzZGGy9UYVUAVwi",
+      "versionId": "2-Qmd2cenvJRpSALEGYXHaLUi6txVDCZkGfkiEiQSv3T3wo5",
       "status": "accepted",
       "authority": "current-key",
       "endorsed": true,
       "ordering": "claimed"
     },
     {
-      "versionId": "3-QmfJ8AQzuRhGF1yMX6nUcWu8s7AisdfR7KH1BNjA29kP1o",
+      "versionId": "3-QmcLeS8PYU1rfgryTVo8JzRrMRTn1bwdZjfip4jL8N119z",
       "status": "accepted",
       "authority": "current-key",
       "endorsed": false,

@@ -20,8 +20,8 @@ export async function checkBtcoLookupCoexistence(authorHistory) {
   const didMetadata = cbor(document);
 
   const author = parseLines(authorHistory.bytes, 'BTCO lookup fixture author')[0];
-  const authorRef = { did: author.state.id, verificationMethod: author.state.assertionMethod[0], pqVerificationMethod: author.state.assertionMethod[1], versionId: author.versionId };
-  const sign = hybrid(key('author assertionMethod key-1'), pqKey('author assertionMethod pq-1'), authorRef);
+  const authorRef = { did: author.state.id, verificationMethod: author.state.assertionMethod[0], versionId: author.versionId };
+  const sign = hybrid(key('author assertionMethod key-1'), pqKey('author assertionMethod pq-1'), authorRef, author.state.assertionMethod[1]);
   const body = utf8('BTCO coexistence fixture\n');
   const resource = { mediaType: 'text/plain', size: body.length, digest: digest(body) };
   const g = genesis({

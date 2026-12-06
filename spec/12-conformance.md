@@ -73,7 +73,7 @@ For T3-014, use the `hosted/` vector’s served alias log, asset log and signer 
 | T5-015 | verifier | did:btco author DID version inscribed after an Originals inscription in the same block | Not in effect for that inscription | P5.13 |
 | T5-016 | verifier | Inscription on a did:btco author DID’s sat after its deactivation | Not a version; author DID remains deactivated | P5.13 |
 | T5-017 | verifier | One proof, or three proofs, in the proof array | Rejected | P5.2, P14.8 |
-| T5-018 | verifier | First proof using a cryptosuite other than `eddsa-jcs-2022`, or second proof using one other than `mldsa44-jcs-2024`, including `bip340-jcs-2025`, `slhdsa128-jcs-2024` and `mldsa44-rdfc-2024` | Rejected | P5.12, P14.8 |
+| T5-018 | verifier | Proof set that is not one `eddsa-jcs-2022` and one `mldsa44-jcs-2024` proof, such as one using `bip340-jcs-2025`, `slhdsa128-jcs-2024` or `mldsa44-rdfc-2024`, or two proofs with the same cryptosuite | Rejected | P5.12, P14.8 |
 | T5-019 | verifier | Entry whose state is a delta rather than the full asset state | Rejected | P5.1, P14.4 |
 | T5-020 | verifier | Entry with duplicate JSON keys or an unsigned state field | Parse failure; entry `rejected`; no verified state | P5.7, P14.3, P14.4 |
 | T5-021 | verifier | Inscribed entry naming a did:btco author DID version inscribed in a later block | Rejected; the version was not in effect | P5.13 |
@@ -122,8 +122,8 @@ For T3-014, use the `hosted/` vector’s served alias log, asset log and signer 
 | T5-064 | verifier | Anchored Original whose evidence set holds `sat-read` inputs for the anchoring sat and for the author’s did:btco DID sat: (a) with the same holder outpoint; (b) with different outpoints at the same address | (a) One `signer-sat-with-holder` diagnostic, rule `P5.13`, item `{kind: "sat", id: <did:btco DID>}`, and the default and transfer checks unaffected by it; (b) no such diagnostic | P5.13, P7.22, P14.25 |
 | T5-065 | verifier | Entry whose `eddsa-jcs-2022` proof verifies and whose `mldsa44-jcs-2024` proof does not, such as one by another ML-DSA-44 key / the reverse | Entry `rejected`; `identity` `failed`; the valid proof does not rescue it | P5.2, P5.12, P14.8 |
 | T5-066 | verifier | Entry with only an `eddsa-jcs-2022` proof, as every entry under `og:1.0-draft.1` has / with only an `mldsa44-jcs-2024` proof | Rejected | P5.2, P5.12 |
-| T5-067 | verifier | Entry whose two proofs are valid but in the other order | Rejected | P5.2, P14.8 |
-| T5-068 | verifier | Signer reference without `pqVerificationMethod` / whose `verificationMethod` and `pqVerificationMethod` name the same verification method | Rejected / entry `rejected`; `identity` `failed` | P14.4, P5.3 |
+| T5-067 | verifier | Entry whose two valid proofs are written with the `mldsa44-jcs-2024` proof first | Accepted; a proof set has no order | P5.2, P14.8 |
+| T5-068 | verifier | `mldsa44-jcs-2024` proof whose `verificationMethod` is the one the signer reference names, or a verification method of another DID; signer reference with a member other than `did`, `verificationMethod` and `versionId`, such as `pqVerificationMethod` | Entry `rejected`; `identity` `failed` / rejected | P5.2, P5.3, P14.4 |
 | T5-069 | verifier | Signer’s ML-DSA-44 verification method in its DID document but not under assertionMethod / listed at the version the entry names and removed at the signer DID’s latest version, the Ed25519 key still listed | Entry `rejected`; `identity` `failed` / labelled `key-removed-since`, as when the Ed25519 key is removed | P5.3, P5.12, P7.9, P7.19 |
 | T5-070 | SDK | Signer whose DID lists an Ed25519 but no ML-DSA-44 key under assertionMethod, or the reverse | Refuses to sign, naming the missing key | P5.12 |
 
@@ -534,7 +534,7 @@ For T3-014, use the `hosted/` vector’s served alias log, asset log and signer 
 | T14-108 | verifier | At the evidence-set tip: (a) a `sat-read` holder with only `address` or a malformed or sentinel `outpoint`; (b) a validated real holder output without a decoded address; (c) no validated current holder output | (a) `input-unusable`, rule `P7.17`, naming the input; (b) the report preserves the outpoint with `address: null`; (c) no holder outpoint is reported and a purchase output is not matched by this report alone | P14.25, P7.17, P7.22 |
 | T14-109 | verifier | Archive laid out as P14.10 fixes it, whose manifest is `originals-evidence.json` with `format` `originals-evidence/0.1`, as written before D23 | Rejected; as an evidence-set input, `input-unusable`, and nothing inside it used | P14.10, P14.25 |
 | T14-110 | verifier | `mldsa44-jcs-2024` `proofValue` that is not `u` followed by base64url without padding, such as base58btc, padded base64url or an encoding with nonzero trailing bits, or that decodes to a signature of other than 2,420 bytes | Entry `rejected` | P14.8 |
-| T14-111 | verifier | Key named by a signer reference’s `pqVerificationMethod` whose Multikey has a prefix other than ML-DSA-44’s 0x9024, is in base58btc rather than base64url, or holds a key of other than 1,312 bytes, such as an Ed25519 key | Entry `rejected`; `identity` `failed` | P14.8, P5.3 |
+| T14-111 | verifier | Key named by an `mldsa44-jcs-2024` proof’s `verificationMethod` whose Multikey has a prefix other than ML-DSA-44’s 0x9024, is in base58btc rather than base64url, or holds a key of other than 1,312 bytes, such as an Ed25519 key | Entry `rejected`; `identity` `failed` | P14.8, P5.3 |
 | T14-112 | verifier | `mldsa44-jcs-2024` proof signed with HashML-DSA, or with ML-DSA.Sign and a non-empty context string | Entry `rejected`; the proof does not verify | P14.8 |
 | T14-113 | verifier | Two entries whose ML-DSA-44 signatures are made with the hedged and with the deterministic variant of ML-DSA.Sign | Both accepted, if otherwise valid | P14.8 |
 | T14-114 | verifier | Either proof with a member other than the five P14.8 lists, such as `created` or `previousProof` | Rejected | P14.8, P5.7 |
@@ -546,7 +546,7 @@ Each core rule and the number of rows that test it. Every core rule has at least
 - Section 2: P2.1 (2), P2.2 (1), P2.3 (1).
 - Section 3: P3.1 (2), P3.2 (2), P3.3 (4), P3.4 (1), P3.5 (5), P3.6 (5), P3.7 (1), P3.8 (4), P3.9 (4).
 - Section 4: P4.1 (2), P4.2 (2), P4.3 (1), P4.4 (5), P4.5 (1), P4.6 (2).
-- Section 5: P5.1 (2), P5.2 (5), P5.3 (13), P5.4 (2), P5.5 (2), P5.6 (5), P5.7 (4), P5.8 (6), P5.9 (2), P5.10 (2), P5.11 (3), P5.12 (6), P5.13 (22), P5.14 (9), P5.15 (7), P5.16 (9), P5.17 (3), P5.18 (8).
+- Section 5: P5.1 (2), P5.2 (6), P5.3 (13), P5.4 (2), P5.5 (2), P5.6 (5), P5.7 (4), P5.8 (6), P5.9 (2), P5.10 (2), P5.11 (3), P5.12 (6), P5.13 (22), P5.14 (9), P5.15 (7), P5.16 (9), P5.17 (3), P5.18 (8).
 - Section 6: P6.1 (1), P6.2 (1), P6.3 (1), P6.4 (1), P6.5 (10), P6.6 (6), P6.7 (9), P6.8 (6), P6.9 (13).
 - Section 7: P7.1 (4), P7.2 (1), P7.3 (1), P7.4 (7), P7.5 (8), P7.6 (1), P7.7 (5), P7.8 (11), P7.9 (7), P7.10 (2), P7.11 (1), P7.12 (5), P7.13 (7), P7.14 (8), P7.15 (6), P7.16 (4), P7.17 (18), P7.18 (10), P7.19 (11), P7.20 (13), P7.21 (9), P7.22 (20), P7.23 (1).
 - Section 8: P8.1 (1), P8.2 (1), P8.3 (2), P8.4 (2), P8.5 (14).

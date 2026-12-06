@@ -1,14 +1,14 @@
 {
   "type": "OriginalsVerificationReport",
   "profile": "og:1.0-draft.2",
-  "original": "did:og:QmaMmo5LxaBeH7fffUrCAAwhEPQVda9NGoJMrcYHVEqfMp",
-  "checkpoint": "1-QmPcRDyxWSVCUM5x2u7id2TaVHqsHjpMmzJdR3apESCrGt",
+  "original": "did:og:QmehRFfgTTr2qMPv9mSNprPpyB5GSAPScLs4MEAYNeGkHc",
+  "checkpoint": "1-Qmewaf6hSE7SLUNyK3FGvuUiP6G79L1AUAszse6vm6XEUY",
   "evidence": {
     "inputs": [
       {
         "kind": "log",
         "source": "relative-ids/did.jsonl",
-        "digest": "zQmNUjYKmaYDwD1RQb8ddia2e5pQ5siAn6JXAAG5rYTqKGC"
+        "digest": "zQmUqLEbRahBsfQAyzDBGMVc5phb1ThLLys31XMfafVCYvH"
       },
       {
         "kind": "signer-history",
@@ -39,7 +39,7 @@
   },
   "entries": [
     {
-      "versionId": "1-QmPcRDyxWSVCUM5x2u7id2TaVHqsHjpMmzJdR3apESCrGt",
+      "versionId": "1-Qmewaf6hSE7SLUNyK3FGvuUiP6G79L1AUAszse6vm6XEUY",
       "status": "accepted",
       "authority": "current-key",
       "endorsed": false,

@@ -128,7 +128,9 @@ async function main() {
   const v2 = vread('local/resources/v2.md');
   const e3 = m1.entries[m1.entries.length - 1];
   const e4v = m2v.entries[0];
-  const sign = hybrid(key('author assertionMethod key-1'), pqKey('author assertionMethod pq-1'), e3.state.author);
+  // The ML-DSA-44 proof names its own verification method, which the signer reference does not (P14.8).
+  const pqVm = e3.proof.find((p) => p.cryptosuite === 'mldsa44-jcs-2024').verificationMethod;
+  const sign = hybrid(key('author assertionMethod key-1'), pqKey('author assertionMethod pq-1'), e3.state.author, pqVm);
 
   const tapKey = sha256(utf8('originals-spec regtest gate: reveal key'));
   const tapPub = schnorr.getPublicKey(tapKey);

@@ -1,5 +1,5 @@
 {
-  "alias": "did:webvh:QmYDX5V6oKRgTHSze7HGu1rCffnL33B1xuojod5s8xwS5F:host.example:field-notes",
+  "alias": "did:webvh:QmTekqMWPVNiJqVzp9tuc3eLwo4MEJcprHsqkARFZcQWDg:host.example:field-notes",
   "aliasLog": "https://host.example/field-notes/did.jsonl",
   "bundleRoot": "https://host.example/field-notes/originals/",
   "resources": [

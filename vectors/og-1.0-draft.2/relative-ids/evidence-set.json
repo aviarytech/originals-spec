@@ -1,11 +1,11 @@
 {
-  "original": "did:og:QmaMmo5LxaBeH7fffUrCAAwhEPQVda9NGoJMrcYHVEqfMp",
+  "original": "did:og:QmehRFfgTTr2qMPv9mSNprPpyB5GSAPScLs4MEAYNeGkHc",
   "checkpoint": null,
   "inputs": [
     {
       "kind": "log",
       "source": "relative-ids/did.jsonl",
-      "digest": "zQmNUjYKmaYDwD1RQb8ddia2e5pQ5siAn6JXAAG5rYTqKGC"
+      "digest": "zQmUqLEbRahBsfQAyzDBGMVc5phb1ThLLys31XMfafVCYvH"
     },
     {
       "kind": "signer-history",

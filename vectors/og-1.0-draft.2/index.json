@@ -1,17 +1,17 @@
 {
   "profile": "og:1.0-draft.2",
-  "original": "did:og:QmcjcbDsJ85CernjrJwkbRZxz5ncdew3733BQv4V1wEDup",
+  "original": "did:og:QmYWazogHoL7D2eqkKiMoJErVjrKNspfNSNsbUoGKTiyEj",
   "author": "did:webvh:QmSBDBytTt3crDikH2abC5Q3cWrMWY9TvoGr8BJGExGJPj:author.example",
   "description": "Provisional test vectors for did:og og:1.0-draft.2. See README.md.",
-  "alias": "did:webvh:QmYDX5V6oKRgTHSze7HGu1rCffnL33B1xuojod5s8xwS5F:host.example:field-notes",
+  "alias": "did:webvh:QmTekqMWPVNiJqVzp9tuc3eLwo4MEJcprHsqkARFZcQWDg:host.example:field-notes",
   "anchoringAlias": "did:btco:reg:1234567890",
   "entries": {
-    "e1": "1-QmczGe4MXQ1pNSdPhPbm16iHU4rYV37jxS3LDfGGppwiXp",
-    "e2": "2-QmTCv5wtBYTUGwwyFnQFgAWX7A2BLgFjzZGGy9UYVUAVwi",
-    "e3": "3-QmaVrj2GkzkHM34xmsgHqESM2HC8jqc9K59jjYmXCk4ZcH",
-    "e3stale": "3-QmNZThFVMGcYrtAoNVFMkdHiBC2LXiD74ZgPE9rKB1SEPM",
-    "e4": "4-QmSUUy9GVsMUHi9ib9zijcamoa5mqVNYnXUMzwQCzXp8of",
-    "deactivation": "3-QmfJ8AQzuRhGF1yMX6nUcWu8s7AisdfR7KH1BNjA29kP1o"
+    "e1": "1-QmNwnLrjxzLrrUGSZy6L67eRhKVig7TCgbujsiRFmLr4o3",
+    "e2": "2-Qmd2cenvJRpSALEGYXHaLUi6txVDCZkGfkiEiQSv3T3wo5",
+    "e3": "3-QmeikZQwxPfDoR8BL2Fa2Nrb6Jp8JrqyXHdzGsgkNxijhT",
+    "e3stale": "3-QmaFCJ7WH9HhDwkTwZuD9voZb5graoHKPdzwcPNpPu3rEW",
+    "e4": "4-QmVVQ4zjwJyH1ko1rKaLRRnxo7BN3ygoHQAwtfrwFvXsX5",
+    "deactivation": "3-QmcLeS8PYU1rfgryTVo8JzRrMRTn1bwdZjfip4jL8N119z"
   },
   "keys": {
     "author did:webvh update key": {

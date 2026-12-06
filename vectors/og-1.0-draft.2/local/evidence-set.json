@@ -1,11 +1,11 @@
 {
-  "original": "did:og:QmcjcbDsJ85CernjrJwkbRZxz5ncdew3733BQv4V1wEDup",
+  "original": "did:og:QmYWazogHoL7D2eqkKiMoJErVjrKNspfNSNsbUoGKTiyEj",
   "checkpoint": null,
   "inputs": [
     {
       "kind": "bundle",
       "source": "local/bundle/bundle.zip",
-      "digest": "zQmS6PS1VDKrSR1XFHcsKTHDFs2iM3ZqzHARv2sHPqqZCQE"
+      "digest": "zQmZeMYwYQd11F732JELAwNsrqMf1cmqkfMv6RoHjFEjk2J"
     }
   ],
   "signerHistories": [

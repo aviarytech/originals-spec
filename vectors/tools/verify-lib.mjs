@@ -146,7 +146,7 @@ export function checkOgLog(entries, author, resources, label, network = 'regtest
   entries.forEach((entry, i) => {
     eq(Object.keys(entry).sort(), ['parameters', 'proof', 'state', 'versionId', 'versionTime'], `${label} entry ${i + 1}: entry members (P14.27)`);
     ok(/^[1-9][0-9]*-z?[1-9A-HJ-NP-Za-km-z]+$/.test(entry.versionId) && !entry.versionId.includes('-z'), `${label} entry ${i + 1}: versionId form (P14.27)`);
-    ok(Array.isArray(entry.proof) && entry.proof.length === 2, `${label} entry ${i + 1}: proof is an array of two (P14.27)`);
+    ok(Array.isArray(entry.proof) && entry.proof.length === 2, `${label} entry ${i + 1}: proof is a proof set of two (P14.27)`);
   });
   let anchored = false;
   entries.forEach((entry, i) => {
@@ -190,19 +190,23 @@ export function checkOgLog(entries, author, resources, label, network = 'regtest
     if (resources[d]) {
       ok(resourceDigest(resources[d]) === d && resources[d].length === s.asset.resource.size, `${L}: resource bytes match descriptor`);
     }
-    // Signer binding (P5.2, P5.3) against the author's did:webvh document: two
-    // proofs, Ed25519 then ML-DSA-44, each by the method its reference names (P5.12, P14.8).
-    eq(Object.keys(s.author).sort(), ['did', 'pqVerificationMethod', 'verificationMethod', 'versionId'], `${L}: signer reference members (P14.4)`);
-    ok(s.author.verificationMethod !== s.author.pqVerificationMethod, `${L}: two different verification methods (P5.3)`);
+    // Signer binding (P5.2, P5.3) against the author's did:webvh document: a Data
+    // Integrity proof set of two, in either order, one eddsa-jcs-2022 proof by the
+    // signer reference's verificationMethod and one mldsa44-jcs-2024 proof by a
+    // different method of the same DID, named in that proof's own verificationMethod (P5.12, P14.8).
+    eq(Object.keys(s.author).sort(), ['did', 'verificationMethod', 'versionId'], `${L}: signer reference members (P14.4)`);
     ok(entry.proof.length === 2, `${L}: two proofs`);
-    const [p, q] = entry.proof;
+    const p = entry.proof.find((x) => x?.cryptosuite === 'eddsa-jcs-2022');
+    const q = entry.proof.find((x) => x?.cryptosuite === 'mldsa44-jcs-2024');
+    ok(!!p && !!q, `${L}: one eddsa-jcs-2022 and one mldsa44-jcs-2024 proof (P14.8)`);
+    if (!p || !q) return;
     ok(p.verificationMethod === s.author.verificationMethod, `${L}: Ed25519 proof verificationMethod is the signer reference's verificationMethod`);
-    ok(q?.verificationMethod === s.author.pqVerificationMethod, `${L}: ML-DSA proof verificationMethod is the signer reference's pqVerificationMethod`);
+    ok(q.verificationMethod !== p.verificationMethod, `${L}: the ML-DSA-44 proof names a different verification method (P5.3)`);
     const authorDoc = author instanceof Map ? author.get(s.author.versionId) : author;
     ok(!!authorDoc, `${L}: names a version of the author DID that the author log contains (P5.3)`);
     if (!authorDoc) return;
     const vm = findMethod(authorDoc, p.verificationMethod);
-    const qvm = q && findMethod(authorDoc, q.verificationMethod);
+    const qvm = findMethod(authorDoc, q.verificationMethod);
     ok(vm && vm.type === 'Multikey' && vm.controller === authorDoc.id && listsAssertion(authorDoc, p.verificationMethod), `${L}: Ed25519 assertionMethod Multikey in the author's DID document`);
     ok(qvm && qvm.type === 'Multikey' && qvm.controller === authorDoc.id && listsAssertion(authorDoc, q.verificationMethod), `${L}: ML-DSA-44 assertionMethod Multikey in the author's DID document`);
     if (!vm || !qvm) return;

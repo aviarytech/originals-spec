@@ -41,10 +41,11 @@ await checkWebvh([a1, a2], 'mutation author v2');
 
 const body = utf8('# fixture\n');
 const desc = (mediaType = 'text/markdown', size = body.length) => ({ mediaType, size, digest: digest(body) });
-const ref1 = (versionId = a1.versionId) => ({ did: AUTHOR, verificationMethod: `${AUTHOR}#key-1`, pqVerificationMethod: `${AUTHOR}#pq-1`, versionId });
-const ref2 = { did: AUTHOR, verificationMethod: `${AUTHOR}#key-2`, pqVerificationMethod: `${AUTHOR}#pq-2`, versionId: a2.versionId };
-const PQ = new Map([[key1, pq1], [key2, pq2]]);
-const sign = (k, ref) => hybrid(k, PQ.get(k), ref);
+const ref1 = (versionId = a1.versionId) => ({ did: AUTHOR, verificationMethod: `${AUTHOR}#key-1`, versionId });
+const ref2 = { did: AUTHOR, verificationMethod: `${AUTHOR}#key-2`, versionId: a2.versionId };
+// Each Ed25519 key's ML-DSA-44 partner, and the fragment of its verification method.
+const PQ = new Map([[key1, [pq1, '#pq-1']], [key2, [pq2, '#pq-2']]]);
+const sign = (k, ref) => hybrid(k, PQ.get(k)[0], ref, ref.did + PQ.get(k)[1]);
 const create = (ref, signer = sign(key1, ref)) => genesis({ versionId: '{SCID}', versionTime: '2026-01-02T00:00:00Z', parameters: { method: 'og:1.0-draft.2', scid: '{SCID}', updateKeys: [] },
   state: { id: 'did:og:{SCID}', operation: 'create', author: ref, asset: { name: 'x', status: 'active', network: 'regtest', resource: desc(), aliases: [] }, transitions: [{ from: null, to: digest(body) }] } }, signer).entry;
 const g = create(ref1());
@@ -82,7 +83,7 @@ expect('size change with the digest unchanged, no bytes supplied (P14.6)', true,
     verificationMethod: [{ id: '#key-2', type: 'Multikey', controller: FD, publicKeyMultibase: key2.multikey },
       { id: '#pq-2', type: 'Multikey', controller: FD, publicKeyMultibase: pq2.multikey }], assertionMethod: ['#key-2', '#pq-2'] } }, webvhSigner(updateKey));
   const fVersions = await webvhVersions([f1, f2], 'mutation fragment author');
-  const fref = { did: FD, verificationMethod: `${FD}#key-1`, pqVerificationMethod: `${FD}#pq-1`, versionId: f1.versionId };
+  const fref = { did: FD, verificationMethod: `${FD}#key-1`, versionId: f1.versionId };
   const fg = genesis({ versionId: '{SCID}', versionTime: '2026-01-02T00:00:00Z', parameters: { method: 'og:1.0-draft.2', scid: '{SCID}', updateKeys: [] },
     state: { id: 'did:og:{SCID}', operation: 'create', author: fref, asset: { name: 'x', status: 'active', network: 'regtest', resource: desc(), aliases: [] }, transitions: [{ from: null, to: digest(body) }] } }, sign(key1, fref)).entry;
   expect('fragment ids: entry by #key-1 at the v1 it names, after rotation to #key-2 (P5.3, T7-005)', false, () => checkOgLog([fg], fVersions, res, 'm'));
@@ -98,19 +99,20 @@ expect('size change with the digest unchanged, no bytes supplied (P14.6)', true,
   // A genesis whose proof array is whatever `proofs` returns for the unsigned entry.
   const withProofs = (proofs, r = ref) => create(r, proofs);
   const ed = (doc) => proof(key1, doc, ref.verificationMethod);
-  const ml = (doc) => pqProof(pq1, doc, ref.pqVerificationMethod);
+  const PQVM = `${AUTHOR}#pq-1`;
+  const ml = (doc) => pqProof(pq1, doc, PQVM);
   // An ML-DSA proof over the right bytes, signed with options the caller picks.
   const mlWith = (opts, encode = (sig) => 'u' + base64urlnopad.encode(sig)) => (doc) => {
-    const options = { type: 'DataIntegrityProof', cryptosuite: 'mldsa44-jcs-2024', verificationMethod: ref.pqVerificationMethod, proofPurpose: 'assertionMethod' };
+    const options = { type: 'DataIntegrityProof', cryptosuite: 'mldsa44-jcs-2024', verificationMethod: PQVM, proofPurpose: 'assertionMethod' };
     return { ...options, proofValue: encode(ml_dsa44.sign(dataFor(options, doc), pq1.secret, opts)) };
   };
   expect('hybrid: both proofs, Ed25519 then ML-DSA-44 (P5.2)', false, () => checkOgLog([withProofs((d) => [ed(d), ml(d)])], v1only, res, 'm'));
   expect('hybrid: Ed25519 proof only, as under og:1.0-draft.1 (T5-066)', true, () => checkOgLog([withProofs((d) => [ed(d)])], v1only, res, 'm'));
   expect('hybrid: ML-DSA-44 proof only (T5-066)', true, () => checkOgLog([withProofs((d) => [ml(d)])], v1only, res, 'm'));
-  expect('hybrid: the two proofs in the other order (T5-067)', true, () => checkOgLog([withProofs((d) => [ml(d), ed(d)])], v1only, res, 'm'));
+  expect('hybrid: the two proofs in the other order, a Data Integrity proof set having no order (T5-067)', false, () => checkOgLog([withProofs((d) => [ml(d), ed(d)])], v1only, res, 'm'));
   expect('hybrid: a third proof (T5-017)', true, () => checkOgLog([withProofs((d) => [ed(d), ml(d), ml(d)])], v1only, res, 'm'));
   expect('hybrid: ML-DSA-44 signature by another key (T5-065)', true,
-    () => checkOgLog([withProofs((d) => [ed(d), pqProof(pq2, d, ref.pqVerificationMethod)])], v1only, res, 'm'));
+    () => checkOgLog([withProofs((d) => [ed(d), pqProof(pq2, d, PQVM)])], v1only, res, 'm'));
   expect('hybrid: Ed25519 signature by another key beside a valid ML-DSA-44 proof (T5-065)', true,
     () => checkOgLog([withProofs((d) => [proof(key2, d, ref.verificationMethod), ml(d)])], v1only, res, 'm'));
   expect('hybrid: hedged ML-DSA.Sign is accepted like the deterministic variant (T14-113)', false,
@@ -123,21 +125,20 @@ expect('size change with the digest unchanged, no bytes supplied (P14.6)', true,
     () => checkOgLog([withProofs((d) => [ed(d), mlWith({ extraEntropy: false }, (sig) => 'u' + Buffer.from(sig).toString('base64url') + '==')(d)])], v1only, res, 'm'));
   expect('hybrid: ML-DSA-44 proof with an extra member (T14-114)', true,
     () => checkOgLog([withProofs((d) => [ed(d), { ...ml(d), previousProof: 'urn:x' }])], v1only, res, 'm'));
-  expect('hybrid: signer reference without pqVerificationMethod (T5-068)', true, () => {
-    const { pqVerificationMethod, ...edOnly } = ref;
-    checkOgLog([create(edOnly, (d) => [proof(key1, d, edOnly.verificationMethod), pqProof(pq1, d, `${AUTHOR}#pq-1`)])], v1only, res, 'm');
-  });
-  expect('hybrid: verificationMethod and pqVerificationMethod naming the same method (T5-068)', true, () => {
-    const same = { ...ref, pqVerificationMethod: ref.verificationMethod };
-    checkOgLog([create(same, (d) => [proof(key1, d, same.verificationMethod), pqProof(pq1, d, same.pqVerificationMethod)])], v1only, res, 'm');
-  });
+  expect('hybrid: two eddsa-jcs-2022 proofs and no mldsa44-jcs-2024 proof (T5-066)', true, () => checkOgLog([withProofs((d) => [ed(d), ed(d)])], v1only, res, 'm'));
+  expect('hybrid: signer reference with an extra member, such as pqVerificationMethod (P14.4)', true,
+    () => checkOgLog([create({ ...ref, pqVerificationMethod: PQVM })], v1only, res, 'm'));
+  expect('hybrid: ML-DSA-44 proof naming the Ed25519 proof\'s verification method (T5-068)', true,
+    () => checkOgLog([withProofs((d) => [ed(d), pqProof(pq1, d, ref.verificationMethod)])], v1only, res, 'm'));
+  expect('hybrid: ML-DSA-44 proof naming a verification method of another DID (T5-068)', true,
+    () => checkOgLog([withProofs((d) => [ed(d), pqProof(pq1, d, 'did:webvh:QmOther:other.example#pq-1')])], v1only, res, 'm'));
   const doc1 = v1only.get(a1.versionId);
   expect('hybrid: ML-DSA-44 method not under assertionMethod (T5-069)', true,
     () => checkOgLog([g], new Map([[a1.versionId, { ...doc1, assertionMethod: [`${AUTHOR}#key-1`] }]]), res, 'm'));
   expect('hybrid: ML-DSA-44 key written in base58btc (T14-111)', true, () => checkOgLog([g], new Map([[a1.versionId, {
     ...doc1, verificationMethod: doc1.verificationMethod.map((v) => (v.id.endsWith('#pq-1') ? { ...v, publicKeyMultibase: 'z' + base58.encode(base64urlnopad.decode(v.publicKeyMultibase.slice(1))) } : v)),
   }]]), res, 'm'));
-  expect('hybrid: an Ed25519 key in the pqVerificationMethod position (T14-111)', true, () => checkOgLog([g], new Map([[a1.versionId, {
+  expect('hybrid: an Ed25519 key in the method the ML-DSA-44 proof names (T14-111)', true, () => checkOgLog([g], new Map([[a1.versionId, {
     ...doc1, verificationMethod: doc1.verificationMethod.map((v) => (v.id.endsWith('#pq-1') ? { ...v, publicKeyMultibase: key1.multikey } : v)),
   }]]), res, 'm'));
 }

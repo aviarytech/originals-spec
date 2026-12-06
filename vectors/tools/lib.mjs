@@ -55,10 +55,12 @@ export function pqProof(k, doc, verificationMethod) {
   return { ...options, proofValue: 'u' + base64urlnopad.encode(sig) };
 }
 
-// The two proofs every did:og entry carries, in order (P5.2, P5.12, P14.8):
-// Ed25519 by the signer reference's verificationMethod, then ML-DSA-44 by its
-// pqVerificationMethod.
-export const hybrid = (ed, pq, ref) => (doc) => [proof(ed, doc, ref.verificationMethod), pqProof(pq, doc, ref.pqVerificationMethod)];
+// The proof set every did:og entry carries (P5.2, P5.12, P14.8): an Ed25519
+// proof by the signer reference's verificationMethod and an ML-DSA-44 proof by
+// `pqVm`, a verification method of the same signer DID, named only in that
+// proof's own verificationMethod, as Data Integrity defines. Writers put the
+// Ed25519 proof first; a proof set has no order.
+export const hybrid = (ed, pq, ref, pqVm) => (doc) => [proof(ed, doc, ref.verificationMethod), pqProof(pq, doc, pqVm)];
 
 // A VH-Log entry (also did:webvh, which follows the same SCID and entry-hash
 // rules). `prelim` has versionId, versionTime, parameters, state; for genesis

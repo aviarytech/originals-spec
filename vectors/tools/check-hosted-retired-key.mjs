@@ -13,14 +13,14 @@ export async function checkHostedRetiredKey({ evidenceSet, log, signerLog, resou
   const newKey = key('relative-ids-rotated author key-2');
   const oldPq = pqKey('relative-ids-rotated author pq-1');
   const newPq = pqKey('relative-ids-rotated author pq-2');
-  const currentRef = { did: author.did, verificationMethod: `${author.did}#key-2`, pqVerificationMethod: `${author.did}#pq-2`, versionId: signerLog.at(-1).versionId };
+  const currentRef = { did: author.did, verificationMethod: `${author.did}#key-2`, versionId: signerLog.at(-1).versionId };
   const intended = { ...head.state.asset, name: 'Field notes, revised' };
-  const make = (ref, ed, pq, versionTime) => next(head, {
+  const make = (ref, ed, pq, pqVm, versionTime) => next(head, {
     versionTime, parameters: {},
     state: { ...head.state, author: ref, operation: 'update', asset: intended, transitions: [] },
-  }, hybrid(ed, pq, ref));
-  const draft = make(author, oldKey, oldPq, '2026-01-02T12:00:00Z');
-  const reconciled = make(currentRef, newKey, newPq, '2026-01-04T12:00:00Z');
+  }, hybrid(ed, pq, ref, pqVm));
+  const draft = make(author, oldKey, oldPq, `${author.did}#pq-1`, '2026-01-02T12:00:00Z');
+  const reconciled = make(currentRef, newKey, newPq, `${author.did}#pq-2`, '2026-01-04T12:00:00Z');
   const classify = (candidate, authorLog) => offChainReport({
     evidenceSet, log: [...log, candidate], authorLog, resources,
   });

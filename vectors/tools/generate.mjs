@@ -41,7 +41,8 @@ const author = genesis({
   },
 }, webvhSigner(authorUpdate));
 const AUTHOR = author.entry.state.id;
-const authorRef = { did: AUTHOR, verificationMethod: `${AUTHOR}#key-1`, pqVerificationMethod: `${AUTHOR}#pq-1`, versionId: author.entry.versionId };
+const authorRef = { did: AUTHOR, verificationMethod: `${AUTHOR}#key-1`, versionId: author.entry.versionId };
+const authorPqVm = `${AUTHOR}#pq-1`;
 const authorLog = line(author.entry);
 // Where resolving the author's did:webvh fetches its log (did:webvh 1.0, no
 // path: /.well-known/did.jsonl), and when the vectors' resolution obtained it.
@@ -60,7 +61,7 @@ const v2 = utf8(v2text);
 const desc = (b) => ({ mediaType: 'text/markdown', size: b.length, digest: digest(b) });
 
 // ---------- The Original: did:og asset log ----------
-const ogSign = hybrid(authorSigning, authorPq, authorRef);
+const ogSign = hybrid(authorSigning, authorPq, authorRef, authorPqVm);
 const g = genesis({
   versionId: '{SCID}',
   versionTime: '2026-01-02T00:00:00Z',
@@ -171,7 +172,7 @@ const missingDiag = (bytes, e) => ({
     note: 'How the genesis entry is derived (P14.28, P14.29). scid-input.json and entry-hash-input.json are the exact JCS bytes hashed.',
     scid: g.scid, scidInput: 'genesis/scid-input.json', scidMultihash: 'sha2-256 (0x12, 0x20), base58btc, no multibase prefix',
     entryHash: e1.versionId.split('-')[1], entryHashInput: 'genesis/entry-hash-input.json', versionId: e1.versionId,
-    signer: { verificationMethod: authorRef.verificationMethod, key: authorSigning.label, pqVerificationMethod: authorRef.pqVerificationMethod, pqKey: authorPq.label },
+    signer: { verificationMethod: authorRef.verificationMethod, key: authorSigning.label, mlDsaVerificationMethod: authorPqVm, mlDsaKey: authorPq.label },
   }));
   const evidence = { original: OG, checkpoint: null, inputs, signerHistories: [{ did: AUTHOR, source: 'genesis/author/did.jsonl', obtained: '2026-01-06T00:00:00Z' }], network: null, tip: null, depth: null };
   put('genesis/evidence-set.json', json(evidence));
@@ -214,7 +215,7 @@ const relPq = pqKey('relative-ids author assertionMethod pq-1');
   }, webvhSigner(relUpdate));
   const RA = ra.entry.state.id;
   const raLog = line(ra.entry);
-  const ref = { did: RA, verificationMethod: `${RA}#key-1`, pqVerificationMethod: `${RA}#pq-1`, versionId: ra.entry.versionId };
+  const ref = { did: RA, verificationMethod: `${RA}#key-1`, versionId: ra.entry.versionId };
   const rg = genesis({
     versionId: '{SCID}',
     versionTime: '2026-01-02T00:00:00Z',
@@ -224,7 +225,7 @@ const relPq = pqKey('relative-ids author assertionMethod pq-1');
       asset: { name: 'Field notes', status: 'active', network: 'regtest', resource: desc(v1), aliases: [] },
       transitions: [{ from: null, to: digest(v1) }],
     },
-  }, hybrid(relSigning, relPq, ref));
+  }, hybrid(relSigning, relPq, ref, `${RA}#pq-1`));
   const r1 = rg.entry;
   put('relative-ids/did.jsonl', line(r1));
   put('relative-ids/author/did.jsonl', raLog);
@@ -289,7 +290,7 @@ const rotPq2 = pqKey('relative-ids-rotated author pq-2');
     },
   }, webvhSigner(rotUpdate));
   const rotLog = line(v1a) + line(v2a);
-  const ref = { did: RD, verificationMethod: `${RD}#key-1`, pqVerificationMethod: `${RD}#pq-1`, versionId: v1a.versionId };
+  const ref = { did: RD, verificationMethod: `${RD}#key-1`, versionId: v1a.versionId };
   const r1 = genesis({
     versionId: '{SCID}',
     versionTime: '2026-01-02T00:00:00Z',
@@ -299,7 +300,7 @@ const rotPq2 = pqKey('relative-ids-rotated author pq-2');
       asset: { name: 'Field notes', status: 'active', network: 'regtest', resource: desc(v1), aliases: [] },
       transitions: [{ from: null, to: digest(v1) }],
     },
-  }, hybrid(rotKey1, rotPq1, ref)).entry;
+  }, hybrid(rotKey1, rotPq1, ref, `${RD}#pq-1`)).entry;
   put('relative-ids-rotated/did.jsonl', line(r1));
   put('relative-ids-rotated/author/did.jsonl', rotLog);
   put('relative-ids-rotated/resources/v1.md', v1);
