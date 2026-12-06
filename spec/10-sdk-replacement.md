@@ -8,7 +8,7 @@ The SDK’s history implementation is replaced whole, including its types, codec
 
 | Step | Component | Rules it implements | SDK area at 00fc683 |
 |---|---|---|---|
-| 1 | Byte-level codecs: JSON Lines, JCS, numbers, multihash digests, Multikeys, `eddsa-jcs-2022` proofs | P14.2, P14.3, P14.7, P14.8, P4.2, P5.12 | Replaces the cel codecs; keeps exact-byte resource helpers |
+| 1 | Byte-level codecs: JSON Lines, JCS, numbers, multihash digests, Multikeys, `eddsa-jcs-2022` and `mldsa44-jcs-2024` proofs | P14.2, P14.3, P14.7, P14.8, P4.2, P5.12 | Replaces the cel codecs; keeps exact-byte resource helpers |
 | 2 | Asset state and entry schema, limits and the method value | P14.1, P14.4–P14.6, P14.9, P14.13, P4.1–P4.6 | Replaces OriginalsAsset types and cel profile rules |
 | 3 | Log entries, SCID and entry hashes, genesis parameters with `updateKeys` `[]`, the derived DID document | P3.1–P3.5, P3.8, P14.1, P14.27–P14.29 | Replaces cel identity and genesis derivation |
 | 4 | Signer DID resolution adapters for did:webvh, did:vh and did:btco, and identity by SCID | P5.8, P5.13, P5.14 [S3, S26, S27] | New identity adapters |

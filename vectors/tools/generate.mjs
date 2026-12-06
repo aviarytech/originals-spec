@@ -1,14 +1,14 @@
-// Regenerates vectors/og-1.0-draft.1/ deterministically from fixed seeds.
+// Regenerates vectors/og-1.0-draft.2/ deterministically from fixed seeds.
 // Run with `npm run vectors`; verify with `npm run vectors:check`.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { sha256 } from '@noble/hashes/sha2.js';
 import {
-  utf8, hex, jcs, digest, key, proof, genesis, next, line, zip, cbor, envelope,
+  utf8, hex, jcs, digest, key, pqKey, proof, hybrid, genesis, next, line, zip, cbor, envelope,
 } from './lib.mjs';
 
-const PROFILE = 'og:1.0-draft.1';
+const PROFILE = 'og:1.0-draft.2';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', PROFILE.replace(':', '-'));
 const files = {};
 const put = (path, data) => { files[path] = typeof data === 'string' ? utf8(data) : data; };
@@ -18,6 +18,8 @@ const synthHash = (label) => hex(sha256(utf8('originals-spec synthetic: ' + labe
 // ---------- Keys ----------
 const authorUpdate = key('author did:webvh update key');
 const authorSigning = key('author assertionMethod key-1');
+// The author's ML-DSA-44 key, which signs every entry beside key-1 (P5.12, D26).
+const authorPq = pqKey('author assertionMethod pq-1');
 const aliasUpdate = key('alias did:webvh update key');
 
 // ---------- Author DID: a did:webvh 1.0 log with one entry ----------
@@ -32,12 +34,15 @@ const author = genesis({
     id: authorDidTemplate,
     verificationMethod: [{
       id: `${authorDidTemplate}#key-1`, type: 'Multikey', controller: authorDidTemplate, publicKeyMultibase: authorSigning.multikey,
+    }, {
+      id: `${authorDidTemplate}#pq-1`, type: 'Multikey', controller: authorDidTemplate, publicKeyMultibase: authorPq.multikey,
     }],
-    assertionMethod: [`${authorDidTemplate}#key-1`],
+    assertionMethod: [`${authorDidTemplate}#key-1`, `${authorDidTemplate}#pq-1`],
   },
 }, webvhSigner(authorUpdate));
 const AUTHOR = author.entry.state.id;
 const authorRef = { did: AUTHOR, verificationMethod: `${AUTHOR}#key-1`, versionId: author.entry.versionId };
+const authorPqVm = `${AUTHOR}#pq-1`;
 const authorLog = line(author.entry);
 // Where resolving the author's did:webvh fetches its log (did:webvh 1.0, no
 // path: /.well-known/did.jsonl), and when the vectors' resolution obtained it.
@@ -48,7 +53,7 @@ const RESOLVED_AT = '2026-01-06T00:00:00Z';
 const v1 = utf8('# Field notes\n\nFirst draft.\n');
 // Version 2 is large enough that the anchoring publication cannot fit in one
 // inscription (P9.17), so it is published in two parts (P9.32).
-const V2_SIZE = 346000;
+const V2_SIZE = 340000;
 let v2text = '# Field notes\n\n';
 for (let i = 1; v2text.length < V2_SIZE; i++) v2text += `Observation ${String(i).padStart(5, '0')}: the tide was lower than the day before.\n`;
 v2text = v2text.slice(0, V2_SIZE - 1) + '\n';
@@ -56,7 +61,7 @@ const v2 = utf8(v2text);
 const desc = (b) => ({ mediaType: 'text/markdown', size: b.length, digest: digest(b) });
 
 // ---------- The Original: did:og asset log ----------
-const ogSign = (doc) => proof(authorSigning, doc, authorRef.verificationMethod);
+const ogSign = hybrid(authorSigning, authorPq, authorRef, authorPqVm);
 const g = genesis({
   versionId: '{SCID}',
   versionTime: '2026-01-02T00:00:00Z',
@@ -167,7 +172,7 @@ const missingDiag = (bytes, e) => ({
     note: 'How the genesis entry is derived (P14.28, P14.29). scid-input.json and entry-hash-input.json are the exact JCS bytes hashed.',
     scid: g.scid, scidInput: 'genesis/scid-input.json', scidMultihash: 'sha2-256 (0x12, 0x20), base58btc, no multibase prefix',
     entryHash: e1.versionId.split('-')[1], entryHashInput: 'genesis/entry-hash-input.json', versionId: e1.versionId,
-    signer: { verificationMethod: authorRef.verificationMethod, key: authorSigning.label },
+    signer: { verificationMethod: authorRef.verificationMethod, key: authorSigning.label, mlDsaVerificationMethod: authorPqVm, mlDsaKey: authorPq.label },
   }));
   const evidence = { original: OG, checkpoint: null, inputs, signerHistories: [{ did: AUTHOR, source: 'genesis/author/did.jsonl', obtained: '2026-01-06T00:00:00Z' }], network: null, tip: null, depth: null };
   put('genesis/evidence-set.json', json(evidence));
@@ -191,6 +196,7 @@ const missingDiag = (bytes, e) => ({
 // against the document's `id` and must reach the same report as for absolute ids.
 const relUpdate = key('relative-ids author did:webvh update key');
 const relSigning = key('relative-ids author assertionMethod key-1');
+const relPq = pqKey('relative-ids author assertionMethod pq-1');
 {
   const tmpl = 'did:webvh:{SCID}:relative.example';
   const ra = genesis({
@@ -200,8 +206,11 @@ const relSigning = key('relative-ids author assertionMethod key-1');
     state: {
       '@context': ['https://www.w3.org/ns/did/v1', 'https://w3id.org/security/multikey/v1'],
       id: tmpl,
-      verificationMethod: [{ id: '#key-1', type: 'Multikey', controller: tmpl, publicKeyMultibase: relSigning.multikey }],
-      assertionMethod: ['#key-1'],
+      verificationMethod: [
+        { id: '#key-1', type: 'Multikey', controller: tmpl, publicKeyMultibase: relSigning.multikey },
+        { id: '#pq-1', type: 'Multikey', controller: tmpl, publicKeyMultibase: relPq.multikey },
+      ],
+      assertionMethod: ['#key-1', '#pq-1'],
     },
   }, webvhSigner(relUpdate));
   const RA = ra.entry.state.id;
@@ -216,7 +225,7 @@ const relSigning = key('relative-ids author assertionMethod key-1');
       asset: { name: 'Field notes', status: 'active', network: 'regtest', resource: desc(v1), aliases: [] },
       transitions: [{ from: null, to: digest(v1) }],
     },
-  }, (doc) => proof(relSigning, doc, ref.verificationMethod));
+  }, hybrid(relSigning, relPq, ref, `${RA}#pq-1`));
   const r1 = rg.entry;
   put('relative-ids/did.jsonl', line(r1));
   put('relative-ids/author/did.jsonl', raLog);
@@ -250,6 +259,8 @@ const relSigning = key('relative-ids author assertionMethod key-1');
 const rotUpdate = key('relative-ids-rotated author did:webvh update key');
 const rotKey1 = key('relative-ids-rotated author key-1');
 const rotKey2 = key('relative-ids-rotated author key-2');
+const rotPq1 = pqKey('relative-ids-rotated author pq-1');
+const rotPq2 = pqKey('relative-ids-rotated author pq-2');
 {
   const tmpl = 'did:webvh:{SCID}:rotated.example';
   const v1a = genesis({
@@ -259,14 +270,24 @@ const rotKey2 = key('relative-ids-rotated author key-2');
     state: {
       '@context': ['https://www.w3.org/ns/did/v1', 'https://w3id.org/security/multikey/v1'],
       id: tmpl,
-      verificationMethod: [{ id: '#key-1', type: 'Multikey', controller: tmpl, publicKeyMultibase: rotKey1.multikey }],
-      assertionMethod: [`${tmpl}#key-1`],
+      verificationMethod: [
+        { id: '#key-1', type: 'Multikey', controller: tmpl, publicKeyMultibase: rotKey1.multikey },
+        { id: `${tmpl}#pq-1`, type: 'Multikey', controller: tmpl, publicKeyMultibase: rotPq1.multikey },
+      ],
+      assertionMethod: [`${tmpl}#key-1`, '#pq-1'],
     },
   }, webvhSigner(rotUpdate)).entry;
   const RD = v1a.state.id;
   const v2a = next(v1a, {
     versionTime: '2026-01-03T00:00:00Z', parameters: {},
-    state: { ...v1a.state, verificationMethod: [{ id: `${RD}#key-2`, type: 'Multikey', controller: RD, publicKeyMultibase: rotKey2.multikey }], assertionMethod: ['#key-2'] },
+    state: {
+      ...v1a.state,
+      verificationMethod: [
+        { id: `${RD}#key-2`, type: 'Multikey', controller: RD, publicKeyMultibase: rotKey2.multikey },
+        { id: '#pq-2', type: 'Multikey', controller: RD, publicKeyMultibase: rotPq2.multikey },
+      ],
+      assertionMethod: ['#key-2', `${RD}#pq-2`],
+    },
   }, webvhSigner(rotUpdate));
   const rotLog = line(v1a) + line(v2a);
   const ref = { did: RD, verificationMethod: `${RD}#key-1`, versionId: v1a.versionId };
@@ -279,7 +300,7 @@ const rotKey2 = key('relative-ids-rotated author key-2');
       asset: { name: 'Field notes', status: 'active', network: 'regtest', resource: desc(v1), aliases: [] },
       transitions: [{ from: null, to: digest(v1) }],
     },
-  }, (doc) => proof(rotKey1, doc, ref.verificationMethod)).entry;
+  }, hybrid(rotKey1, rotPq1, ref, `${RD}#pq-1`)).entry;
   put('relative-ids-rotated/did.jsonl', line(r1));
   put('relative-ids-rotated/author/did.jsonl', rotLog);
   put('relative-ids-rotated/resources/v1.md', v1);
@@ -535,7 +556,7 @@ put('index.json', json({
   description: 'Provisional test vectors for did:og ' + PROFILE + '. See README.md.',
   alias: ALIAS, anchoringAlias: BTCO,
   entries: { e1: vid(e1), e2: vid(e2), e3: vid(e3), e3stale: vid(e3stale), e4: vid(e4), deactivation: vid(eDeact) },
-  keys: Object.fromEntries([authorUpdate, authorSigning, aliasUpdate, relUpdate, relSigning, rotUpdate, rotKey1, rotKey2].map((k) => [k.label, { seed: `SHA-256("originals-spec test vector seed: ${k.label}")`, multikey: k.multikey }])),
+  keys: Object.fromEntries([authorUpdate, authorSigning, authorPq, aliasUpdate, relUpdate, relSigning, relPq, rotUpdate, rotKey1, rotKey2, rotPq1, rotPq2].map((k) => [k.label, { type: k.pq ? 'ML-DSA-44' : 'Ed25519', seed: `SHA-256("originals-spec test vector seed: ${k.label}")`, multikey: k.multikey }])),
 }));
 
 rmSync(ROOT, { recursive: true, force: true });

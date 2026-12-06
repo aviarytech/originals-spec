@@ -40,7 +40,7 @@ These rows were in the core’s test matrix (§12 of the core) at revision aeab9
 | A-034 | Unanchored author entry of a set Original, one of whose signers’ keys is later removed from its DID: signers still passing P7.9 at or above the threshold / below it | Not labelled for the removal / historically authorized only (P5.23, P7.9) |
 | A-035 | Anchoring entry of a set Original signed by fewer members than the threshold, including one inscribed and paid for by the sat holder | Rejected; not an anchor (P5.20, P9.10, P9.12) |
 | A-036 | Derived DID document of a set Original, including a set of one | `controller` is the array `authors.dids` at that version (P14.9) |
-| A-037 | Original without `authors`, including every existing test vector | `author` is one object, each entry has one proof, `controller` is a string; entries and results byte-identical to before (P5.2, P14.4, P14.8, P14.9) |
+| A-037 | Original without `authors`, including every existing test vector | `author` is one object, each entry has its one signer’s two proofs (core D26), `controller` is a string; entries and results byte-identical to before (P5.2, P14.4, P14.8, P14.9) |
 | A-038 | `authors` with unsorted or duplicate `dids`, threshold 0 or above the member count, more than 32 members, or a member that is the Original’s did:og, an alias, or a did:btco DID whose sat is the anchoring sat; a later entry that removes `authors` | Rejected (P5.19, P14.5, P14.13) |
 | A-039 | `author` that is an array in an Original without `authors`, or an object in a set Original; an array unsorted, with a DID twice, or not listing every member in a genesis entry | Rejected (P5.19, P14.4) |
 | A-040 | Editor entry of a set Original whose `author` array differs from its parent entry’s | Rejected (P5.16) |

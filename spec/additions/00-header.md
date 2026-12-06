@@ -6,7 +6,7 @@ Originals Protocol: experimental additions
 **Date:** 21 November 2026 · Experimental · Not part of did:og 1.0
 
 **Core specification:**
-  [Originals Protocol](../index.html), `did:og` 1.0 (method value `og:1.0-draft.1`)
+  [Originals Protocol](../index.html), `did:og` 1.0 (method value `og:1.0-draft.2`)
 
 Editors:
 ~ Brian Richter ([Aviary Tech](https://aviary.tech))
@@ -47,3 +47,5 @@ The design review of 21 November 2026 found open problems in this text, among th
 | Minor | Path and item views ignore collection-wide state, such as order, and a change of media type (P5.29) | [#80](https://github.com/aviarytech/originals-spec/issues/80) |
 | Minor | Carried bytes that match their descriptor are not used for scope checks, so a carried file and a bundle of the same checkpoint give different results (P5.28) | [#81](https://github.com/aviarytech/originals-spec/issues/81) |
 | Minor | The read request still allows `bip340-jcs-2025`, which the core no longer permits (P14.24; core P5.12) | [#82](https://github.com/aviarytech/originals-spec/issues/82) |
+
+Since 5 December 2026 the core requires a hybrid signature: every entry carries a Data Integrity proof set of two proofs by its signer, `eddsa-jcs-2022` with an Ed25519 key and `mldsa44-jcs-2024` with an ML-DSA-44 key, the second naming its key in its own `verificationMethod` (core D26, P5.2, P5.12, P14.8). The amended rules in this document still give one proof per signer. If these additions are adopted, each such proof becomes that signer’s two proofs, and the signer reference is unchanged.

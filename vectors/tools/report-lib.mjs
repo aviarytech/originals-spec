@@ -6,7 +6,7 @@
 // vector that needs more fails the check instead of passing by accident.
 import { checkOgLog, checkWebvh, webvhVersions, listsAssertion, resourceDigest, stats, J, td } from './verify-lib.mjs';
 
-export const PROFILE = 'og:1.0-draft.1';
+export const PROFILE = 'og:1.0-draft.2';
 
 // Canonical entry bytes for a writer comparison: JCS (P14.3) plus LF (P14.2).
 // P14.2 leaves key order and string escapes free, so a writer's log matches a
@@ -148,7 +148,8 @@ export async function offChainReport({ evidenceSet, log, authorLog, resources })
   for (const p of problems) console.error('FAIL report:', p);
 
   const latestAuthor = authorDoc; // didwebvh-ts resolves to the latest version
-  const authority = (e) => (listsAssertion(latestAuthor, e.proof[0].verificationMethod) ? 'current-key' : 'key-removed-since');
+  // Both of an entry's keys must still be listed for current-key; removing either one labels it (P5.12, P7.19).
+  const authority = (e) => (e.proof.every((p) => listsAssertion(latestAuthor, p.verificationMethod)) ? 'current-key' : 'key-removed-since');
   const labels = log.map(authority);
   // P7.20: endorsed when a later accepted author entry on the branch is current-key.
   const endorsed = log.map((_, i) => log.slice(i + 1).some((x, k) => !x.state.editor && labels[i + 1 + k] === 'current-key'));
@@ -214,7 +215,7 @@ export async function anchorAbsentReport({ evidenceSet, log, authorLog, resource
 
   const kept = log.slice(0, anchorAt);
   const checkpoint = kept[kept.length - 1].versionId;
-  const labels = kept.map((e) => (listsAssertion(authorDoc, e.proof[0].verificationMethod) ? 'current-key' : 'key-removed-since'));
+  const labels = kept.map((e) => (e.proof.every((p) => listsAssertion(authorDoc, p.verificationMethod)) ? 'current-key' : 'key-removed-since'));
   const endorsed = kept.map((_, i) => kept.slice(i + 1).some((x, k) => !x.state.editor && labels[i + 1 + k] === 'current-key'));
   const { versions, diagnostics: missing } = missingResources(kept, resources);
   const history = evidenceSet.signerHistories.find((h) => h.did === log[0].state.author.did);

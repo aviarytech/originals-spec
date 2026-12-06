@@ -1,4 +1,4 @@
-// Verifies vectors/og-1.0-draft.1/ without using the generator's code:
+// Verifies vectors/og-1.0-draft.2/ without using the generator's code:
 // SCIDs, entry hashes, proofs, digests, the ZIP layout, CBOR metadata and ord
 // envelopes are all re-derived here, and the did:webvh logs are verified with
 // didwebvh-ts, an independent did:webvh implementation.
@@ -24,7 +24,7 @@ const shape = (r, label) => {
 const noPrior = (ev, label) => ok(!('prior' in ev) && !ev.inputs.some((x) => x.kind === 'prior-result'), `${label}: the evidence set has no prior result (P7.17)`);
 import { computeReport, legacySignersAllowed } from '../regtest/report.mjs';
 
-const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'og-1.0-draft.1');
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', 'og-1.0-draft.2');
 const read = (p) => new Uint8Array(readFileSync(join(ROOT, p)));
 const readJSON = (p) => JSON.parse(readFileSync(join(ROOT, p), 'utf8'));
 
@@ -464,7 +464,7 @@ chain.inscriptions.forEach((x, k) => ok(br.evidence.inputs[k + 1].digest === res
     for (const e of parseLines(new Uint8Array(Buffer.concat(body)), `prior ${x.revealTxid} body`)) entries.push(e);
   }
   checkChain(entries, 'prior-format log');
-  ok(entries[0].parameters.method === chain.method && chain.method !== 'og:1.0-draft.1', 'prior: method value is originals:1.0, not one this draft implements (P14.1)');
+  ok(entries[0].parameters.method === chain.method && chain.method !== 'og:1.0-draft.2', 'prior: method value is originals:1.0, not one this draft implements (P14.1)');
   ok(entries[0].state.id === chain.did && chain.did.startsWith('did:vh:'), 'prior: identifier is the earlier did:vh form');
   const pr = JSON.parse(readFileSync(join(PF, 'expected-report.json'), 'utf8'));
   // The whole report: a method value this draft does not implement is
@@ -473,7 +473,7 @@ chain.inscriptions.forEach((x, k) => ok(br.evidence.inputs[k + 1].digest === res
     network: chain.network,
     inputs: chain.inscriptions.map((x) => ({ kind: 'transaction', source: `mempool.space:${x.revealTxid}`, digest: resourceDigest(new Uint8Array(Buffer.from(readFileSync(join(PF, x.transaction), 'utf8').trim(), 'hex'))) })),
   });
-  ok(entries[0].parameters.method !== 'og:1.0-draft.1', 'prior: derived outcome is unsupported because the method value is not implemented');
+  ok(entries[0].parameters.method !== 'og:1.0-draft.2', 'prior: derived outcome is unsupported because the method value is not implemented');
   sameAs(derived, pr, 'prior report: whole report derived (T14-085, P14.25)'); shape(pr, 'prior report');
 }
 

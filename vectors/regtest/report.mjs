@@ -15,7 +15,7 @@ import {
   TRANSFER_DEPTH, confirmations, insufficientDepth, lifecycleAt, missingResources, offlineFrom, satReadProblems, sortDiagnostics, unreadInscriptions,
 } from '../tools/report-lib.mjs';
 
-const PROFILE = 'og:1.0-draft.1';
+const PROFILE = 'og:1.0-draft.2';
 
 // A `signers` member, written before D22, is ignored only in an inscription on
 // mainnet in a block at height 977,150 or lower (P14.12); anywhere else it

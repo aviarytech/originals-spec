@@ -1,0 +1,57 @@
+{
+  "type": "OriginalsVerificationReport",
+  "profile": "og:1.0-draft.2",
+  "original": "did:og:QmYWazogHoL7D2eqkKiMoJErVjrKNspfNSNsbUoGKTiyEj",
+  "checkpoint": "2-Qmd2cenvJRpSALEGYXHaLUi6txVDCZkGfkiEiQSv3T3wo5",
+  "evidence": {
+    "inputs": [
+      {
+        "kind": "bundle",
+        "source": "local/bundle/bundle.zip",
+        "digest": "zQmZeMYwYQd11F732JELAwNsrqMf1cmqkfMv6RoHjFEjk2J"
+      }
+    ],
+    "network": null,
+    "tip": null,
+    "depth": null
+  },
+  "axes": {
+    "outcome": "verified",
+    "binding": "bound",
+    "history": "valid",
+    "identity": "complete",
+    "authority": "current",
+    "state": "valid-as-of",
+    "lifecycle": "active",
+    "availability": "complete",
+    "offline": "self-contained",
+    "bitcoin": "not-read"
+  },
+  "entries": [
+    {
+      "versionId": "1-QmNwnLrjxzLrrUGSZy6L67eRhKVig7TCgbujsiRFmLr4o3",
+      "status": "accepted",
+      "authority": "current-key",
+      "endorsed": true,
+      "ordering": "claimed"
+    },
+    {
+      "versionId": "2-Qmd2cenvJRpSALEGYXHaLUi6txVDCZkGfkiEiQSv3T3wo5",
+      "status": "accepted",
+      "authority": "current-key",
+      "endorsed": false,
+      "ordering": "claimed"
+    }
+  ],
+  "signers": [
+    {
+      "did": "did:webvh:QmSBDBytTt3crDikH2abC5Q3cWrMWY9TvoGr8BJGExGJPj:author.example",
+      "role": "author",
+      "latestVersionId": "1-Qmbx28i7ixkLR6CQKZgamfC9RVepZoM7KCUCtBta46YniE",
+      "source": "bundle",
+      "obtained": "2026-01-06T00:00:00Z",
+      "freshness": "not-established"
+    }
+  ],
+  "diagnostics": []
+}

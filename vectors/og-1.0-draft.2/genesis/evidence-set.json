@@ -1,0 +1,31 @@
+{
+  "original": "did:og:QmYWazogHoL7D2eqkKiMoJErVjrKNspfNSNsbUoGKTiyEj",
+  "checkpoint": null,
+  "inputs": [
+    {
+      "kind": "log",
+      "source": "genesis/did.jsonl",
+      "digest": "zQmWKgC9SWofZVpe62ZG2v3yf67q23q5Z6fTopSK5cppLqw"
+    },
+    {
+      "kind": "signer-history",
+      "source": "genesis/author/did.jsonl",
+      "digest": "zQmSk19SUfTkBQN1ZdSvngnY2uMeeXM7vDwXLPwwa7gH1NB"
+    },
+    {
+      "kind": "resource",
+      "source": "genesis/resources/v1.md",
+      "digest": "zQmdvFJ4gaexH7x5R8H7o6Zbykni8wMNyN1ezdMLrVEa9Ng"
+    }
+  ],
+  "signerHistories": [
+    {
+      "did": "did:webvh:QmSBDBytTt3crDikH2abC5Q3cWrMWY9TvoGr8BJGExGJPj:author.example",
+      "source": "genesis/author/did.jsonl",
+      "obtained": "2026-01-06T00:00:00Z"
+    }
+  ],
+  "network": null,
+  "tip": null,
+  "depth": null
+}
