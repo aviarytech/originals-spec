@@ -324,6 +324,13 @@ For T3-014, use the `hosted/` vector’s served alias log, asset log and signer 
 | T9-055 | verifier | Inscriptions of the Original read on a network other than the one its genesis entry names | Not evidence about the Original; ignored | P9.31, P9.34 |
 | T9-056 | verifier | Anchoring publication for a second `did:og` on a sat already taken by a valid anchoring publication, including one that is a conflicting anchor of its own Original | Rejected; the did:btco alias resolves to the Original that took the sat | P9.34 |
 | T9-057 | verifier | Anchoring publication on a sat whose only earlier anchoring publication, for another `did:og`, is invalid | Accepted, if otherwise valid; an invalid publication takes no sat | P9.34 |
+| T9-156 | verifier | Genesis entry names `sat` `1927917275413739` on mainnet; the anchoring entry’s did:btco alias names that sat | Accepted, if otherwise valid | P9.37, P9.38 |
+| T9-157 | verifier | Genesis entry names `sat` S; the anchoring entry’s did:btco alias names another sat | Rejected | P9.38 |
+| T9-158 | verifier | A later entry adds, removes or changes `sat` | Rejected | P9.37 |
+| T9-159 | verifier | Reserved sat already taken by another Original’s valid anchoring publication (P9.34) | Not anchored; a `reserved-sat-taken` diagnostic naming the sat | P9.34, P9.38, P14.25 |
+| T9-160 | writer | Asked to anchor an Original with a reserved sat on another sat | Refuses | P9.38 |
+| T9-161 | writer | Asked to create an Original reserving a sat that another Original it knows of has reserved | Refuses | P9.39 |
+| T9-162 | SDK | Display of an Original whose `sat` is `1927917275413739`, and of one with no `sat`; then reading back `1 927 917 275 413 739` | Shows `1 927 917 275 413 739`; shows no OG number; reads 1927917275413739 | P9.40 |
 | T9-058 | verifier | Anchoring publication in three parts, consecutive Originals inscriptions on the sat with an unrelated inscription between two of them | One publication, taking effect when the final part confirms, at the final part’s position in chain order; the unrelated inscription does not interrupt it | P9.32 |
 | T9-059 | verifier | Parts of a publication interrupted by another Originals inscription on the sat | The interrupted parts rejected; the interrupting inscription considered on its own | P9.32 |
 | T9-060 | verifier | Publication whose final part is not yet inscribed or not yet confirmed | No change of state or holder | P9.32 |
@@ -527,6 +534,7 @@ For T3-014, use the `hosted/` vector’s served alias log, asset log and signer 
 | T14-107 | verifier | Evidence set holding a did:webvh signer’s log resolved from its URL, and another inside a bundle | The first a `signer-history` input whose source is the URL; the second part of the `bundle` input, with source `bundle`; each recorded with its DID and the time obtained | P14.25, P7.17 |
 | T14-108 | verifier | At the evidence-set tip: (a) a `sat-read` holder with only `address` or a malformed or sentinel `outpoint`; (b) a validated real holder output without a decoded address; (c) no validated current holder output | (a) `input-unusable`, rule `P7.17`, naming the input; (b) the report preserves the outpoint with `address: null`; (c) no holder outpoint is reported and a purchase output is not matched by this report alone | P14.25, P7.17, P7.22 |
 | T14-109 | verifier | Archive laid out as P14.10 fixes it, whose manifest is `originals-evidence.json` with `format` `originals-evidence/0.1`, as written before D23 | Rejected; as an evidence-set input, `input-unusable`, and nothing inside it used | P14.10, P14.25 |
+| T14-115 | verifier | `sat` with a leading zero, a sign, or at or above the total supply of sats | Rejected | P14.5 |
 
 ### Coverage
 
@@ -539,8 +547,8 @@ Each core rule and the number of rows that test it. Every core rule has at least
 - Section 6: P6.1 (1), P6.2 (1), P6.3 (1), P6.4 (1), P6.5 (10), P6.6 (6), P6.7 (9), P6.8 (6), P6.9 (13).
 - Section 7: P7.1 (4), P7.2 (1), P7.3 (1), P7.4 (7), P7.5 (8), P7.6 (1), P7.7 (5), P7.8 (11), P7.9 (6), P7.10 (2), P7.11 (1), P7.12 (5), P7.13 (7), P7.14 (8), P7.15 (6), P7.16 (4), P7.17 (18), P7.18 (10), P7.19 (10), P7.20 (13), P7.21 (9), P7.22 (20), P7.23 (1).
 - Section 8: P8.1 (1), P8.2 (1), P8.3 (2), P8.4 (2), P8.5 (14).
-- Section 9: P9.1 (1), P9.2 (2), P9.3 (1), P9.4 (1), P9.5 (9), P9.6 (3), P9.7 (3), P9.8 (1), P9.9 (1), P9.10 (15), P9.11 (4), P9.12 (8), P9.13 (9), P9.14 (1), P9.15 (42), P9.16 (17), P9.17 (25), P9.18 (15), P9.30 (27), P9.31 (11), P9.32 (7), P9.33 (33), P9.34 (7), P9.35 (5), P9.36 (5).
-- Section 14: P14.1 (12), P14.2 (4), P14.3 (10), P14.4 (11), P14.5 (11), P14.6 (6), P14.7 (3), P14.8 (8), P14.9 (3), P14.10 (12), P14.11 (2), P14.12 (21), P14.13 (18), P14.14 (6), P14.15 (4), P14.16 (15), P14.17 (9), P14.25 (32), P14.26 (7), P14.27 (3), P14.28 (3), P14.29 (3).
+- Section 9: P9.1 (1), P9.2 (2), P9.3 (1), P9.4 (1), P9.5 (9), P9.6 (3), P9.7 (3), P9.8 (1), P9.9 (1), P9.10 (15), P9.11 (4), P9.12 (8), P9.13 (9), P9.14 (1), P9.15 (42), P9.16 (17), P9.17 (25), P9.18 (15), P9.30 (27), P9.31 (11), P9.32 (7), P9.33 (33), P9.34 (8), P9.35 (5), P9.36 (5), P9.37 (2), P9.38 (4), P9.39 (1), P9.40 (1).
+- Section 14: P14.1 (12), P14.2 (4), P14.3 (10), P14.4 (11), P14.5 (12), P14.6 (6), P14.7 (3), P14.8 (8), P14.9 (3), P14.10 (12), P14.11 (2), P14.12 (21), P14.13 (18), P14.14 (6), P14.15 (4), P14.16 (15), P14.17 (9), P14.25 (33), P14.26 (7), P14.27 (3), P14.28 (3), P14.29 (3).
 
 Not covered, because the requirement is out of the core: the read-authorization rules, signer sets, parent Originals and scopes, whose rows moved with them to the additions; the limit on nested parents; the read request’s member set and challenge entropy, which the additions define.
 

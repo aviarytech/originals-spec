@@ -20,7 +20,7 @@ export const CODES = [
   'target-missing', 'resource-missing', 'resource-mismatch', 'signer-history-missing', 'signer-version-missing',
   'proof-unchecked', 'entry-rejected', 'anchoring-sat-not-read', 'signer-sat-not-read',
   'inscription-unverifiable', 'publication-waiting', 'input-unusable', 'insufficient-depth',
-  'signer-sat-with-holder',
+  'signer-sat-with-holder', 'reserved-sat-taken',
 ];
 // A `sat-read` evidence input (P14.25): exactly these members, at the evidence
 // set's network and tip, each inscription's confirmations derived from the tip.

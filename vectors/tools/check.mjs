@@ -542,7 +542,7 @@ for (const v of ['genesis', 'local', 'missing-resource', 'deactivated']) noPrior
     'target-missing': ['P3.2'], 'resource-missing': ['P7.4'], 'resource-mismatch': ['P7.4'], 'signer-history-missing': ['P5.6'],
     'signer-version-missing': ['P7.8'], 'proof-unchecked': ['P7.19'], 'anchoring-sat-not-read': ['P7.14', 'P9.17', 'P9.10'],
     'signer-sat-not-read': ['P9.35'], 'inscription-unverifiable': ['P9.15'], 'publication-waiting': ['P9.36'],
-    'input-unusable': ['P7.17'], 'insufficient-depth': ['P7.22'], 'signer-sat-with-holder': ['P5.13'],
+    'input-unusable': ['P7.17'], 'insufficient-depth': ['P7.22'], 'signer-sat-with-holder': ['P5.13'], 'reserved-sat-taken': ['P9.38'],
   };
   eq(Object.keys(RULE).sort(), CODES.filter((c) => c !== 'entry-rejected').sort(), 'diagnostics: every code but entry-rejected has a fixed rule (P14.25)');
   for (const v of ['genesis', 'local', 'missing-resource', 'bitcoin', 'anchor-absent']) {
