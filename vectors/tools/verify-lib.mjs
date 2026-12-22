@@ -135,14 +135,16 @@ const versionNumber = (versionId) => Number.parseInt(versionId, 10);
 // ---------- did:og asset log under the profile (the checks the vectors exercise) ----------
 export const STATE = ['asset', 'author', 'id', 'operation', 'transitions'];
 export const ASSET_REQ = ['aliases', 'name', 'network', 'resource', 'status'];
-export const ASSET_OPT = ['body', 'editors', 'metadata', 'preview'];
+export const ASSET_OPT = ['body', 'editors', 'metadata', 'preview', 'sat'];
+// Total supply of sats: a reserved sat's number is below it (P14.5).
+const SAT_SUPPLY = 2099999997690000n;
 // `author` is the author DID's versions by versionId (webvhVersions), so each entry is
 // checked at the version it names (P5.3), or one document when the caller has already
 // resolved the one version every entry names (the regtest gate).
 export function checkOgLog(entries, author, resources, label, network = 'regtest') {
   const scid = checkChain(entries, label);
   const did = `did:og:${scid}`;
-  eq(entries[0].parameters, { method: 'og:1.0-draft.2', scid, updateKeys: [] }, `${label}: genesis parameters, updateKeys [] (P14.1)`);
+  eq(entries[0].parameters, { method: 'og:1.0-draft.3', scid, updateKeys: [] }, `${label}: genesis parameters, updateKeys [] (P14.1)`);
   entries.forEach((entry, i) => {
     eq(Object.keys(entry).sort(), ['parameters', 'proof', 'state', 'versionId', 'versionTime'], `${label} entry ${i + 1}: entry members (P14.27)`);
     ok(/^[1-9][0-9]*-z?[1-9A-HJ-NP-Za-km-z]+$/.test(entry.versionId) && !entry.versionId.includes('-z'), `${label} entry ${i + 1}: versionId form (P14.27)`);
@@ -175,12 +177,17 @@ export function checkOgLog(entries, author, resources, label, network = 'regtest
     const keys = Object.keys(s.asset);
     ok(ASSET_REQ.every((k) => keys.includes(k)) && keys.every((k) => ASSET_REQ.includes(k) || ASSET_OPT.includes(k)), `${L}: asset members (P14.5)`);
     ok(s.asset.network === network && s.asset.network === entries[0].state.asset.network, `${L}: network fixed (P9.34)`);
+    // A reserved sat: set only at genesis, then carried unchanged, in decimal with no sign or leading zero, below the supply (P9.37, P14.5).
+    ok(s.asset.sat === entries[0].state.asset.sat, `${L}: sat set at genesis and unchanged (P9.37)`);
+    if ('sat' in s.asset) ok(typeof s.asset.sat === 'string' && /^(0|[1-9][0-9]*)$/.test(s.asset.sat) && BigInt(s.asset.sat) < SAT_SUPPLY, `${L}: sat form (P14.5)`);
     const btco = s.asset.aliases.filter((a) => a.startsWith('did:btco:'));
     ok(('body' in s.asset) === (btco.length > 0), `${L}: body present exactly with a did:btco alias (P14.5)`);
     if (btco.length) {
       const prefix = { mainnet: '', regtest: 'reg:', signet: 'sig:', testnet: 'test:' }[network];
       const alias = prefix === undefined ? null : new RegExp(`^did:btco:${prefix}(0|[1-9][0-9]{0,15})$`);
-      ok(alias?.test(btco[0]), `${L}: did:btco alias names the genesis network (P9.10)`); anchored = true; }
+      ok(alias?.test(btco[0]), `${L}: did:btco alias names the genesis network (P9.10)`);
+      if ('sat' in s.asset) ok(btco[0] === `did:btco:${prefix}${s.asset.sat}`, `${L}: anchored on the reserved sat (P9.38)`);
+      anchored = true; }
     // One transition exactly when the digest or the mediaType changes; `to` equals `from` when only the mediaType does (P14.4, P14.6).
     const prev = i ? entries[i - 1].state.asset.resource : null;
     const d = s.asset.resource.digest;
@@ -258,7 +265,7 @@ export function checkBundle(files, ogDid, label) {
   const m = JSON.parse(td.decode(mBytes));
   ok(bytesEq(mBytes, J(m)), `${label}: manifest is its JCS form`);
   eq(Object.keys(m).sort(), ['checkpoint', 'completeness', 'format', 'head', 'missing', 'original', 'profile'], `${label}: manifest members`);
-  ok(m.format === 'originals-bundle/0.1' && m.profile === 'og:1.0-draft.2' && m.original === ogDid, `${label}: manifest values`);
+  ok(m.format === 'originals-bundle/0.1' && m.profile === 'og:1.0-draft.3' && m.original === ogDid, `${label}: manifest values`);
   const log = parseLines(files['asset/did.jsonl'], `${label} asset log`);
   ok(m.head === log[log.length - 1].versionId, `${label}: head is the log's last entry`);
   ok(log.some((e) => e.versionId === m.checkpoint), `${label}: checkpoint is an entry in the log`);

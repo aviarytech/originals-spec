@@ -46,7 +46,7 @@ const ref2 = { did: AUTHOR, verificationMethod: `${AUTHOR}#key-2`, versionId: a2
 // Each Ed25519 key's ML-DSA-44 partner, and the fragment of its verification method.
 const PQ = new Map([[key1, [pq1, '#pq-1']], [key2, [pq2, '#pq-2']]]);
 const sign = (k, ref) => hybrid(k, PQ.get(k)[0], ref, ref.did + PQ.get(k)[1]);
-const create = (ref, signer = sign(key1, ref)) => genesis({ versionId: '{SCID}', versionTime: '2026-01-02T00:00:00Z', parameters: { method: 'og:1.0-draft.2', scid: '{SCID}', updateKeys: [] },
+const create = (ref, signer = sign(key1, ref)) => genesis({ versionId: '{SCID}', versionTime: '2026-01-02T00:00:00Z', parameters: { method: 'og:1.0-draft.3', scid: '{SCID}', updateKeys: [] },
   state: { id: 'did:og:{SCID}', operation: 'create', author: ref, asset: { name: 'x', status: 'active', network: 'regtest', resource: desc(), aliases: [] }, transitions: [{ from: null, to: digest(body) }] } }, signer).entry;
 const g = create(ref1());
 const update = (state, k = key1, ref = ref1()) => next(g, { versionTime: '2026-01-03T00:00:00Z', parameters: {}, state: { ...g.state, operation: 'update', ...state } }, sign(k, ref));
@@ -84,7 +84,7 @@ expect('size change with the digest unchanged, no bytes supplied (P14.6)', true,
       { id: '#pq-2', type: 'Multikey', controller: FD, publicKeyMultibase: pq2.multikey }], assertionMethod: ['#key-2', '#pq-2'] } }, webvhSigner(updateKey));
   const fVersions = await webvhVersions([f1, f2], 'mutation fragment author');
   const fref = { did: FD, verificationMethod: `${FD}#key-1`, versionId: f1.versionId };
-  const fg = genesis({ versionId: '{SCID}', versionTime: '2026-01-02T00:00:00Z', parameters: { method: 'og:1.0-draft.2', scid: '{SCID}', updateKeys: [] },
+  const fg = genesis({ versionId: '{SCID}', versionTime: '2026-01-02T00:00:00Z', parameters: { method: 'og:1.0-draft.3', scid: '{SCID}', updateKeys: [] },
     state: { id: 'did:og:{SCID}', operation: 'create', author: fref, asset: { name: 'x', status: 'active', network: 'regtest', resource: desc(), aliases: [] }, transitions: [{ from: null, to: digest(body) }] } }, sign(key1, fref)).entry;
   expect('fragment ids: entry by #key-1 at the v1 it names, after rotation to #key-2 (P5.3, T7-005)', false, () => checkOgLog([fg], fVersions, res, 'm'));
   expect('fragment ids: the same entry checked only against the newest version (P5.3)', true, () => checkOgLog([fg], fVersions.get(f2.versionId), res, 'm'));
@@ -141,6 +141,25 @@ expect('size change with the digest unchanged, no bytes supplied (P14.6)', true,
   expect('hybrid: an Ed25519 key in the method the ML-DSA-44 proof names (T14-111)', true, () => checkOgLog([g], new Map([[a1.versionId, {
     ...doc1, verificationMethod: doc1.verificationMethod.map((v) => (v.id.endsWith('#pq-1') ? { ...v, publicKeyMultibase: key1.multikey } : v)),
   }]]), res, 'm'));
+}
+
+// Reserved sats (P9.37, P9.38, P14.5; D28). The anchoring entry carries a did:btco alias and a body.
+{
+  const createSat = (sat) => genesis({ versionId: '{SCID}', versionTime: '2026-01-02T00:00:00Z', parameters: { method: 'og:1.0-draft.3', scid: '{SCID}', updateKeys: [] },
+    state: { id: 'did:og:{SCID}', operation: 'create', author: ref1(), asset: { name: 'x', status: 'active', network: 'regtest', resource: desc(), aliases: [], sat }, transitions: [{ from: null, to: digest(body) }] } }, sign(key1, ref1())).entry;
+  const gs = createSat('1927917275413739');
+  const after = (gen, asset) => next(gen, { versionTime: '2026-01-03T00:00:00Z', parameters: {}, state: { ...gen.state, operation: 'update', asset: { ...gen.state.asset, ...asset }, transitions: [] } }, sign(key1, ref1()));
+  expect('sat: genesis reserving a sat (T9-156)', false, () => checkOgLog([gs], v1only, res, 'm'));
+  expect('sat: anchored on the reserved sat (T9-156)', false, () => checkOgLog([gs, after(gs, { aliases: ['did:btco:reg:1927917275413739'], body: 'full' })], v1only, res, 'm'));
+  expect('sat: anchored on another sat (T9-157)', true, () => checkOgLog([gs, after(gs, { aliases: ['did:btco:reg:1927917275413740'], body: 'full' })], v1only, res, 'm'));
+  expect('sat: later entry changes the reserved sat (T9-158)', true, () => checkOgLog([gs, after(gs, { sat: '1927917275413740' })], v1only, res, 'm'));
+  const { sat: _dropped, ...unreserved } = gs.state.asset;
+  expect('sat: later entry drops the reserved sat (T9-158)', true, () => checkOgLog([gs, next(gs, { versionTime: '2026-01-03T00:00:00Z', parameters: {}, state: { ...gs.state, operation: 'update', asset: unreserved, transitions: [] } }, sign(key1, ref1()))], v1only, res, 'm'));
+  expect('sat: later entry adds a sat the genesis entry did not reserve (T9-158)', true, () => checkOgLog([g, update({ asset: { ...g.state.asset, sat: '5' }, transitions: [] })], v1only, res, 'm'));
+  expect('sat: leading zero (T14-115)', true, () => checkOgLog([createSat('01')], v1only, res, 'm'));
+  expect('sat: a sign (T14-115)', true, () => checkOgLog([createSat('+5')], v1only, res, 'm'));
+  expect('sat: at the total supply of sats (T14-115)', true, () => checkOgLog([createSat('2099999997690000')], v1only, res, 'm'));
+  expect('sat: a number, not a string (P14.5)', true, () => checkOgLog([createSat(5)], v1only, res, 'm'));
 }
 
 console.log(`${checks} mutation checks, ${failures} failures`);

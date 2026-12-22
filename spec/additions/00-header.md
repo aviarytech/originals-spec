@@ -6,7 +6,7 @@ Originals Protocol: experimental additions
 **Date:** 21 November 2026 · Experimental · Not part of did:og 1.0
 
 **Core specification:**
-  [Originals Protocol](../index.html), `did:og` 1.0 (method value `og:1.0-draft.2`)
+  [Originals Protocol](../index.html), `did:og` 1.0 (method value `og:1.0-draft.3`)
 
 Editors:
 ~ Brian Richter ([Aviary Tech](https://aviary.tech))

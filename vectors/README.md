@@ -1,15 +1,15 @@
 # did:og test vectors (provisional)
 
-These vectors are for the method value `og:1.0-draft.2` (P14.1). They are **provisional**, like the parts of section 14 they exercise, and are regenerated under a new draft number whenever a choice they depend on changes. Where a vector and the specification disagree, the specification governs (P14.26).
+These vectors are for the method value `og:1.0-draft.3` (P14.1). They are **provisional**, like the parts of section 14 they exercise, and are regenerated under a new draft number whenever a choice they depend on changes. Where a vector and the specification disagree, the specification governs (P14.26).
 
 ```sh
 npm install
-npm run vectors        # rebuild og-1.0-draft.2/ from fixed seeds (deterministic)
+npm run vectors        # rebuild og-1.0-draft.3/ from fixed seeds (deterministic)
 npm run vectors:check  # verify it independently
 npm run regtest        # the regtest gate: inscribe the bitcoin vector on a real regtest chain (needs bitcoind and ord 0.29.x)
 ```
 
-`tools/generate.mjs` builds everything from fixed seeds: each Ed25519 key's secret, and each ML-DSA-44 key's 32-byte keygen seed ξ (FIPS 204), is `SHA-256("originals-spec test vector seed: <label>")`, and `og-1.0-draft.2/index.json` lists the labels and public keys. These are test keys. Never use them for anything else.
+`tools/generate.mjs` builds everything from fixed seeds: each Ed25519 key's secret, and each ML-DSA-44 key's 32-byte keygen seed ξ (FIPS 204), is `SHA-256("originals-spec test vector seed: <label>")`, and `og-1.0-draft.3/index.json` lists the labels and public keys. These are test keys. Never use them for anything else.
 
 `tools/check.mjs` doesn't import the generator; its helpers are in `tools/verify-lib.mjs`. It recomputes SCIDs, entry hashes, both proofs of every entry, `eddsa-jcs-2022` (strict Ed25519, small-order points rejected) and `mldsa44-jcs-2024` (pure ML-DSA-44 with an empty context, canonical base64url, via [@noble/post-quantum](https://www.npmjs.com/package/@noble/post-quantum)) (P5.12, P14.8), digests, the ZIP layout and CRCs, the CBOR metadata and the ord envelopes. It then derives each vector's whole report from its evidence set alone, with `tools/report-lib.mjs` off Bitcoin and `regtest/report.mjs` for the Bitcoin vector (the verifier the regtest gate runs against ord), and compares every member with `expected-report.json`, as P14.25 defines equality, which ignores each diagnostic's `reason`. It also checks the report shape: `diagnostics` and `changes`, codes from the closed list, and no `missing` or `dependencies` members. Writers are compared by canonical entry bytes: each line of a `did.jsonl` is the entry's JCS form followed by a line feed, and a writer's log matches when its entries are equal in that form, since P14.2 leaves key order and string escapes free (the vector files are themselves in canonical form, which the checker also verifies). The did:webvh logs are verified with [didwebvh-ts](https://www.npmjs.com/package/didwebvh-ts) 3.2.0, a separate did:webvh implementation.
 
@@ -109,7 +109,7 @@ These cases are derived by `tools/check.mjs` from the `bitcoin/` vector, with no
 - reads everything back through ord's JSON API only: the sat's inscriptions, each inscription's metaprotocol, content type, height, satpoint and envelope (from its reveal transaction), each block's transaction order, the holder and the tip. It builds the P9.18 evidence set from those reads: a `sat-read` input in P14.25's form and one `inscription` input per envelope, with the `bitcoin/` vector's resolved author log as the `signer-history` input.
 - computes the report with `report.mjs`, which uses the checker's helpers and not the generator's, and compares it field by field with `bitcoin/expected-report.json`. Only chain-dependent values are substituted: the sat and its alias, the anchoring entry, inscription ids, part 2's envelope digest, the `sat-read` input's digest, block heights, the tip and the holder.
 
-A passing run writes `regtest/last-run.json`, which the register cites. The `regtest/last-run.json` in the repository, and the mainnet runs under `mainnet/`, were made under `og:1.0-draft.1`, before every entry carried an ML-DSA-44 proof (D26); they are kept as records and are to be run again under `og:1.0-draft.2`. `npm run regtest` has been updated for the hybrid signature but not yet run with it. ord 0.29.x marks part 1 as vindicated, because its metadata spans several pushes, which ord counts as a duplicate field, and marks part 2 as a vindicated reinscription. P14.12 says this changes nothing.
+A passing run writes `regtest/last-run.json`, which the register cites. The `regtest/last-run.json` in the repository, and the mainnet runs under `mainnet/`, were made under `og:1.0-draft.1`, before every entry carried an ML-DSA-44 proof (D26); they are kept as records and are to be run again under `og:1.0-draft.3`. `npm run regtest` has been updated for the hybrid signature but not yet run with it. ord 0.29.x marks part 1 as vindicated, because its metadata spans several pushes, which ord counts as a duplicate field, and marks part 2 as a vindicated reinscription. P14.12 says this changes nothing.
 
 ## `prior-format/`
 

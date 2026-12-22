@@ -6,7 +6,7 @@
 // vector that needs more fails the check instead of passing by accident.
 import { checkOgLog, checkWebvh, webvhVersions, listsAssertion, resourceDigest, stats, J, td } from './verify-lib.mjs';
 
-export const PROFILE = 'og:1.0-draft.2';
+export const PROFILE = 'og:1.0-draft.3';
 
 // Canonical entry bytes for a writer comparison: JCS (P14.3) plus LF (P14.2).
 // P14.2 leaves key order and string escapes free, so a writer's log matches a
@@ -20,7 +20,7 @@ export const CODES = [
   'target-missing', 'resource-missing', 'resource-mismatch', 'signer-history-missing', 'signer-version-missing',
   'proof-unchecked', 'entry-rejected', 'anchoring-sat-not-read', 'signer-sat-not-read',
   'inscription-unverifiable', 'publication-waiting', 'input-unusable', 'insufficient-depth',
-  'signer-sat-with-holder',
+  'signer-sat-with-holder', 'reserved-sat-taken',
 ];
 // A `sat-read` evidence input (P14.25): exactly these members, at the evidence
 // set's network and tip, each inscription's confirmations derived from the tip.

@@ -26,7 +26,7 @@ export async function checkBtcoLookupCoexistence(authorHistory) {
   const resource = { mediaType: 'text/plain', size: body.length, digest: digest(body) };
   const g = genesis({
     versionId: '{SCID}', versionTime: '2026-01-02T00:00:00Z',
-    parameters: { method: 'og:1.0-draft.2', scid: '{SCID}', updateKeys: [] },
+    parameters: { method: 'og:1.0-draft.3', scid: '{SCID}', updateKeys: [] },
     state: { id: 'did:og:{SCID}', operation: 'create', author: authorRef,
       asset: { name: 'BTCO coexistence', status: 'active', network, resource, aliases: [] },
       transitions: [{ from: null, to: resource.digest }] },

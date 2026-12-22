@@ -1,4 +1,4 @@
-// Regenerates vectors/og-1.0-draft.2/ deterministically from fixed seeds.
+// Regenerates vectors/og-1.0-draft.3/ deterministically from fixed seeds.
 // Run with `npm run vectors`; verify with `npm run vectors:check`.
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -8,7 +8,7 @@ import {
   utf8, hex, jcs, digest, key, pqKey, proof, hybrid, genesis, next, line, zip, cbor, envelope,
 } from './lib.mjs';
 
-const PROFILE = 'og:1.0-draft.2';
+const PROFILE = 'og:1.0-draft.3';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', PROFILE.replace(':', '-'));
 const files = {};
 const put = (path, data) => { files[path] = typeof data === 'string' ? utf8(data) : data; };

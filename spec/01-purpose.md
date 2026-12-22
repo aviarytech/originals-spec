@@ -20,7 +20,7 @@ The working basis is one separate VH history per Original, with one author for i
 
 ### Relationship to VH Log and did:vh
 
-Originals defines its own DID method, `did:og`. Each Original is one `did:og` log, its [[ref: asset log]], and its stable identifier is `did:og:<SCID>`. There is no separate DID log for the Original. The method defines its own `method` values, `og:1.0-draft.2` for this draft (P14.1). A processor for VH Log or did:vh, or a resolver for another method, rejects the log by its unrecognised `method` value.
+Originals defines its own DID method, `did:og`. Each Original is one `did:og` log, its [[ref: asset log]], and its stable identifier is `did:og:<SCID>`. There is no separate DID log for the Original. The method defines its own `method` values, `og:1.0-draft.3` for this draft (P14.1). A processor for VH Log or did:vh, or a resolver for another method, rejects the log by its unrecognised `method` value.
 
 Earlier drafts made each Original a `did:vh:<SCID>` under a proposed did:vh extension mechanism [S19]. That mechanism exists only as an open pull request against the VH-Log-based did:vh pre-draft, now at swcurran/didvh-old, while a different, standalone method derived from did:webvh is published under the name did:vh [S3], uses the same `did:vh:<SCID>` form and rejects an Originals log. So that two methods do not claim one namespace, Originals no longer uses the did:vh name for its own identifiers (D10). did:vh, meaning that standalone method, remains one of the DID methods an author or editor may use (P5.8).
 

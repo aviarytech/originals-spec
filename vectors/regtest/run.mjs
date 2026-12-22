@@ -23,7 +23,7 @@ import { computeReport } from './report.mjs';
 import { holderFromOrdOutput, isCanonicalOutpoint } from '../tools/report-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const VEC = join(HERE, '..', 'og-1.0-draft.2');
+const VEC = join(HERE, '..', 'og-1.0-draft.3');
 const vread = (p) => new Uint8Array(readFileSync(join(VEC, p)));
 const vjson = (p) => JSON.parse(readFileSync(join(VEC, p), 'utf8'));
 const BITCOIND = process.env.BITCOIND ?? 'bitcoind';
