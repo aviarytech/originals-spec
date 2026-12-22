@@ -1,0 +1,15 @@
+{
+  "note": "How the genesis entry is derived (P14.28, P14.29). scid-input.json and entry-hash-input.json are the exact JCS bytes hashed.",
+  "scid": "QmYWazogHoL7D2eqkKiMoJErVjrKNspfNSNsbUoGKTiyEj",
+  "scidInput": "genesis/scid-input.json",
+  "scidMultihash": "sha2-256 (0x12, 0x20), base58btc, no multibase prefix",
+  "entryHash": "QmNwnLrjxzLrrUGSZy6L67eRhKVig7TCgbujsiRFmLr4o3",
+  "entryHashInput": "genesis/entry-hash-input.json",
+  "versionId": "1-QmNwnLrjxzLrrUGSZy6L67eRhKVig7TCgbujsiRFmLr4o3",
+  "signer": {
+    "verificationMethod": "did:webvh:QmSBDBytTt3crDikH2abC5Q3cWrMWY9TvoGr8BJGExGJPj:author.example#key-1",
+    "key": "author assertionMethod key-1",
+    "mlDsaVerificationMethod": "did:webvh:QmSBDBytTt3crDikH2abC5Q3cWrMWY9TvoGr8BJGExGJPj:author.example#pq-1",
+    "mlDsaKey": "author assertionMethod pq-1"
+  }
+}

@@ -1,0 +1,116 @@
+{
+  "type": "OriginalsVerificationReport",
+  "profile": "og:1.0-draft.2",
+  "original": "did:og:QmYWazogHoL7D2eqkKiMoJErVjrKNspfNSNsbUoGKTiyEj",
+  "checkpoint": "4-QmVVQ4zjwJyH1ko1rKaLRRnxo7BN3ygoHQAwtfrwFvXsX5",
+  "evidence": {
+    "inputs": [
+      {
+        "kind": "sat-read",
+        "source": "bitcoin/sat-read.json",
+        "digest": "zQmRY5VdQ9cX5SD7F2XhZ2tpPmtPPhqYSGutB3ovgUUuc56"
+      },
+      {
+        "kind": "inscription",
+        "source": "index:bcbdc0375c141a6ae45685da65010aa15f92401baf8c3cdb36a290b97d3a08dbi0",
+        "digest": "zQmZbjrD16P3Fbj2ez8V1GUyLYDaueJtSphQ9mQbrB9LoUA"
+      },
+      {
+        "kind": "inscription",
+        "source": "index:53455ef2c9378bbc138bd1264b8ec7cfd50d8bb5bafade2e034c2eca22ddcdc5i0",
+        "digest": "zQmR4NVKyRPekNn3aFfGLr1xy7VXdXx6Ef8HrsL6Fbu6tk6"
+      },
+      {
+        "kind": "signer-history",
+        "source": "https://author.example/.well-known/did.jsonl",
+        "digest": "zQmSk19SUfTkBQN1ZdSvngnY2uMeeXM7vDwXLPwwa7gH1NB"
+      }
+    ],
+    "network": "regtest",
+    "tip": {
+      "height": 110,
+      "hash": "855a1c4b048aa241ea61a872b11f3b915048244a9841b5c501405ba268a20839"
+    },
+    "depth": 1
+  },
+  "axes": {
+    "outcome": "verified",
+    "binding": "bound",
+    "history": "valid",
+    "identity": "complete",
+    "authority": "current",
+    "state": "current",
+    "lifecycle": "active",
+    "availability": "partial",
+    "offline": "needs-external",
+    "bitcoin": "anchored"
+  },
+  "entries": [
+    {
+      "versionId": "1-QmNwnLrjxzLrrUGSZy6L67eRhKVig7TCgbujsiRFmLr4o3",
+      "status": "accepted",
+      "authority": "current-key",
+      "endorsed": true,
+      "ordering": "existed-by-block",
+      "block": 102
+    },
+    {
+      "versionId": "2-Qmd2cenvJRpSALEGYXHaLUi6txVDCZkGfkiEiQSv3T3wo5",
+      "status": "accepted",
+      "authority": "current-key",
+      "endorsed": true,
+      "ordering": "existed-by-block",
+      "block": 102
+    },
+    {
+      "versionId": "3-QmeikZQwxPfDoR8BL2Fa2Nrb6Jp8JrqyXHdzGsgkNxijhT",
+      "status": "accepted",
+      "authority": "current-key",
+      "endorsed": true,
+      "ordering": "existed-by-block",
+      "block": 102
+    },
+    {
+      "versionId": "4-QmVVQ4zjwJyH1ko1rKaLRRnxo7BN3ygoHQAwtfrwFvXsX5",
+      "status": "accepted",
+      "authority": "current-key",
+      "endorsed": false,
+      "ordering": "chain-ordered",
+      "block": 102
+    }
+  ],
+  "signers": [
+    {
+      "did": "did:webvh:QmSBDBytTt3crDikH2abC5Q3cWrMWY9TvoGr8BJGExGJPj:author.example",
+      "role": "author",
+      "latestVersionId": "1-Qmbx28i7ixkLR6CQKZgamfC9RVepZoM7KCUCtBta46YniE",
+      "source": "https://author.example/.well-known/did.jsonl",
+      "obtained": "2026-01-06T00:00:00Z",
+      "freshness": "not-established"
+    }
+  ],
+  "diagnostics": [
+    {
+      "code": "resource-missing",
+      "rule": "P7.4",
+      "item": {
+        "kind": "resource",
+        "id": "zQmdvFJ4gaexH7x5R8H7o6Zbykni8wMNyN1ezdMLrVEa9Ng",
+        "versionId": "1-QmNwnLrjxzLrrUGSZy6L67eRhKVig7TCgbujsiRFmLr4o3"
+      },
+      "reason": "The evidence set does not hold the bytes of this resource version."
+    }
+  ],
+  "bitcoin": {
+    "sat": "did:btco:reg:1234567890",
+    "holder": {
+      "address": "bcrt1p930e7d580b1ac0e6ffa8e4c3593317370139c91891c0cca10e9afaa205",
+      "outpoint": "53455ef2c9378bbc138bd1264b8ec7cfd50d8bb5bafade2e034c2eca22ddcdc5:0",
+      "uniqueness": "provisional"
+    },
+    "conflictingAnchors": [],
+    "undecidedEarlierAnchors": [],
+    "unverifiable": [],
+    "waiting": []
+  }
+}

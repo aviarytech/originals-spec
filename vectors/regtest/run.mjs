@@ -17,13 +17,13 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import * as btc from '@scure/btc-signer';
 import { schnorr } from '@noble/curves/secp256k1.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { key, next, proof, cbor, envelope, utf8 } from '../tools/lib.mjs';
+import { key, pqKey, hybrid, next, cbor, envelope, utf8 } from '../tools/lib.mjs';
 import { decodeCbor, resourceDigest } from '../tools/verify-lib.mjs';
 import { computeReport } from './report.mjs';
 import { holderFromOrdOutput, isCanonicalOutpoint } from '../tools/report-lib.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
-const VEC = join(HERE, '..', 'og-1.0-draft.1');
+const VEC = join(HERE, '..', 'og-1.0-draft.2');
 const vread = (p) => new Uint8Array(readFileSync(join(VEC, p)));
 const vjson = (p) => JSON.parse(readFileSync(join(VEC, p), 'utf8'));
 const BITCOIND = process.env.BITCOIND ?? 'bitcoind';
@@ -128,8 +128,9 @@ async function main() {
   const v2 = vread('local/resources/v2.md');
   const e3 = m1.entries[m1.entries.length - 1];
   const e4v = m2v.entries[0];
-  const authorSigning = key('author assertionMethod key-1');
-  const sign = (doc) => proof(authorSigning, doc, e3.state.author.verificationMethod);
+  // The ML-DSA-44 proof names its own verification method, which the signer reference does not (P14.8).
+  const pqVm = e3.proof.find((p) => p.cryptosuite === 'mldsa44-jcs-2024').verificationMethod;
+  const sign = hybrid(key('author assertionMethod key-1'), pqKey('author assertionMethod pq-1'), e3.state.author, pqVm);
 
   const tapKey = sha256(utf8('originals-spec regtest gate: reveal key'));
   const tapPub = schnorr.getPublicKey(tapKey);

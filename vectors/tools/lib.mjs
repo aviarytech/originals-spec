@@ -2,7 +2,8 @@
 // import this file: it re-implements every check it makes.
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { base58 } from '@scure/base';
+import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js';
+import { base58, base64urlnopad } from '@scure/base';
 import canonicalize from 'canonicalize';
 
 export const enc = new TextEncoder();
@@ -28,6 +29,15 @@ export function key(label) {
   return { label, secret, pub, multikey: 'z' + base58.encode(concat(Uint8Array.of(0xed, 0x01), pub)) };
 }
 
+// An ML-DSA-44 key (FIPS 204), from the same kind of seed as an Ed25519 key:
+// the 32-byte seed is the keygen input ξ. Multikey: `u`, then base64url with no
+// padding of the multicodec prefix 0x9024 (code 0x1210) and the 1,312-byte key (P14.8).
+export function pqKey(label) {
+  const seed = sha256(utf8('originals-spec test vector seed: ' + label));
+  const { publicKey: pub, secretKey: secret } = ml_dsa44.keygen(seed);
+  return { label, pq: true, secret, pub, multikey: 'u' + base64urlnopad.encode(concat(Uint8Array.of(0x90, 0x24), pub)) };
+}
+
 // eddsa-jcs-2022: sign SHA-256(JCS(proof options)) || SHA-256(JCS(document)).
 export function proof(k, doc, verificationMethod, extra = {}) {
   const options = { type: 'DataIntegrityProof', cryptosuite: 'eddsa-jcs-2022', verificationMethod, ...extra, proofPurpose: 'assertionMethod' };
@@ -35,6 +45,22 @@ export function proof(k, doc, verificationMethod, extra = {}) {
   const sig = ed25519.sign(data, k.secret);
   return { ...options, proofValue: 'z' + base58.encode(sig) };
 }
+
+// mldsa44-jcs-2024: the same 64 bytes signed with pure ML-DSA-44 (ML-DSA.Sign,
+// empty context), deterministic variant so the vectors are reproducible (P14.8).
+export function pqProof(k, doc, verificationMethod) {
+  const options = { type: 'DataIntegrityProof', cryptosuite: 'mldsa44-jcs-2024', verificationMethod, proofPurpose: 'assertionMethod' };
+  const data = concat(sha256(utf8(jcs(options))), sha256(utf8(jcs(doc))));
+  const sig = ml_dsa44.sign(data, k.secret, { extraEntropy: false });
+  return { ...options, proofValue: 'u' + base64urlnopad.encode(sig) };
+}
+
+// The proof set every did:og entry carries (P5.2, P5.12, P14.8): an Ed25519
+// proof by the signer reference's verificationMethod and an ML-DSA-44 proof by
+// `pqVm`, a verification method of the same signer DID, named only in that
+// proof's own verificationMethod, as Data Integrity defines. Writers put the
+// Ed25519 proof first; a proof set has no order.
+export const hybrid = (ed, pq, ref, pqVm) => (doc) => [proof(ed, doc, ref.verificationMethod), pqProof(pq, doc, pqVm)];
 
 // A VH-Log entry (also did:webvh, which follows the same SCID and entry-hash
 // rules). `prelim` has versionId, versionTime, parameters, state; for genesis
@@ -45,7 +71,7 @@ export function genesis(prelim, sign) {
   entry.versionId = scid;
   const h = mh(utf8(jcs(entry)));
   entry.versionId = '1-' + h;
-  entry.proof = [sign(entry)];
+  entry.proof = [].concat(sign(entry));
   return { scid, entry };
 }
 
@@ -54,7 +80,7 @@ export function next(prev, body, sign) {
   const entry = { versionId: prev.versionId, ...body };
   const h = mh(utf8(jcs(entry)));
   entry.versionId = `${n}-${h}`;
-  entry.proof = [sign(entry)];
+  entry.proof = [].concat(sign(entry));
   return entry;
 }
 
