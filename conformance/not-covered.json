@@ -1,0 +1,81 @@
+{
+  "app": {
+    "why": "It is about what an app shows, asks or refuses on screen. There is no result a test could read from every implementation in the same way; a person has to look, or the app's own tests have to cover it.",
+    "rows": {
+      "T5-055": "what a signer is shown before it signs",
+      "T5-057": "the before-and-after view of permissions",
+      "T5-058": "the superseded branches shown before signing",
+      "T5-063": "the warning about sharing an output, and the author's confirmation",
+      "T7-057": "how an app words a verified result with historical authority",
+      "T7-081": "a live check that stops at a work limit; the report has no field for it",
+      "T8-003": "what an app calls encrypted",
+      "T8-004": "the notice before a first share",
+      "T8-006": "how a later correction is described",
+      "T9-040": "where an app shows a local-copy result",
+      "T9-083": "the notice before an inscription",
+      "T9-152": "how an app labels an unverified publication"
+    }
+  },
+  "storage": {
+    "why": "It is about an SDK's own saved work: drafts, commits, imports and retries. The specification sets the outcome but no common interface for reaching it, so each SDK has to test it itself.",
+    "rows": {
+      "T4-002": "a version counter given by the caller",
+      "T4-003": "an edit on a stale parent",
+      "T4-005": "metadata supplied, left out or null in an edit call",
+      "T6-001": "a signer that refuses during a commit",
+      "T6-002": "a commit cut off part way",
+      "T6-003": "the same accepted request sent again",
+      "T6-026": "how a draft is marked and kept apart",
+      "T6-032": "local history after a shared host refuses an entry",
+      "T7-003": "editing an imported Original without authority",
+      "T7-009": "importing an older history over a newer one",
+      "T7-033": "a carried log older than the local history",
+      "T7-043": "an opt-in kept as a setting",
+      "T8-005": "a storage adapter that reports success for bad bytes",
+      "T9-125": "a publish retried after a partial upload",
+      "T9-126": "uploads and index changes that must not sign anything"
+    }
+  },
+  "bitcoin": {
+    "why": "It needs a wallet, a Bitcoin node or transactions in flight. T14-093 is this repository's own regtest gate (npm run regtest), which needs Bitcoin Core and ord.",
+    "rows": {
+      "T9-016": "a failed, retried or reorganised transaction",
+      "T9-038": "refusing to inscribe a history that does not verify",
+      "T9-041": "the labels from submission to confirmation",
+      "T9-073": "refusing to inscribe an entry signed with a removed key",
+      "T9-111": "a submitted transaction no node shows",
+      "T9-127": "rebroadcasting",
+      "T9-128": "raising a fee",
+      "T9-142": "reading the author's log from its host before anchoring",
+      "T9-154": "showing earlier entries signed with a removed key, and the author's confirmation",
+      "T14-093": "the regtest gate"
+    }
+  },
+  "preview": {
+    "why": "It is about a writer making a WebP preview from an image, which needs an image encoder and a writer that takes the image. The cases do check how a reader treats previews.",
+    "rows": {
+      "T9-089": "a version that is not an image",
+      "T9-090": "a preview made from an image",
+      "T9-091": "an image that cannot be decoded or made small enough",
+      "T9-092": "two images with the same preview",
+      "T9-129": "a parent's preview not copied"
+    }
+  },
+  "resolver": {
+    "why": "It is about a live DID resolver asking hosts and method networks, which is outside the evidence set a verifier is given. The hosted vector and vectors/tools/check-btco-lookup.mjs check the fixtures for T3-014 to T3-016, not an implementation.",
+    "rows": {
+      "T3-005": "a served DID document that differs from the derived one",
+      "T3-014": "a did:webvh resolved beside a separate Originals lookup",
+      "T3-015": "a did:btco document on the same sat",
+      "T3-016": "an alias version that cannot be returned",
+      "T5-051": "which host a moved signer's log is asked from first"
+    }
+  },
+  "input": {
+    "why": "The situation cannot be handed to an implementation: the evidence set or the save request has no field for it.",
+    "rows": {
+      "T6-034": "a save request carries no sat evidence",
+      "T9-020": "the evidence set carries no block times"
+    }
+  }
+}
