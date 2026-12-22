@@ -4,7 +4,7 @@ All requirements here are proposed. A conformance claim needs a named, pinned Or
 
 ### Proposed minimum test matrix
 
-The matrix has 485 rows, grouped by the section of the first rule each tests. Every row has:
+The matrix has 487 rows, grouped by the section of the first rule each tests. Every row has:
 
 - an **ID**, `T<section>-<number>`. IDs are stable: a row keeps its ID when rows are added or moved, a new row takes the next unused number in its section, and the number of a removed row is never reused. Fixtures and reports cite rows by ID. Retired IDs: T9-110, T9-137, T9-138 and T9-139 (22 November 2026, when comparison against a prior result was removed), T9-069, T9-071 and T9-072 (22 November 2026, when inscribed signer histories were removed, D22), and T9-070 and T14-027 (22 November 2026, whose rows D22 had given new content, now at T9-144 and T14-105);
 - an **actor**: a *verifier* (including a resolver or reader), a *writer* (the part of the SDK that makes entries, bundles, carriers and inscriptions), a *host* (P6.7, P9.7, P14.11) or the *SDK* as a whole, including its signing display and storage;
@@ -335,6 +335,8 @@ For T3-014, use the `hosted/` vector’s served alias log, asset log and signer 
 | T9-164 | writer, SDK | Reserved sat moved between two outputs of the anchoring wallet before its Original is anchored; then asked to anchor | Not a loss; anchors on the reserved sat, if otherwise allowed | P9.38 |
 | T9-165 | writer | Asked to create an Original reserving a sat that: (a) the anchoring wallet does not hold; (b) carries an Originals inscription, including one the writer cannot decide; (c) is the sat of the did:btco DID of its author, or of an editor its genesis entry names; (d) has an inscription list the index cannot give in full; (e) the wallet holds, with only an inscription that is not an Originals inscription and names no signer’s DID | (a)–(d) Refuses before signing the genesis entry; (e) proceeds, if otherwise allowed | P9.41, P9.31 |
 | T9-166 | verifier | Genesis entry whose `sat` is the sat of its own did:btco author DID, on the network it names | Rejected | P9.41, P5.13 |
+| T9-167 | interface | Buyer about to claim an Original with a reserved sat whose author DID is: (a) a did:btco; (b) a did:webvh; (c) a did:vh | Before the claim, shows (a) a Bitcoin identity; (b) a website identity; (c) did:vh, as neither of the two | P9.42 |
+| T9-168 | interface | Buyer about to claim an Original with a reserved sat: (a) its listing says Bitcoin identity and its verified asset log names a did:webvh author DID; (b) its asset log is missing or does not verify | (a) Shows a website identity; (b) does not let the claim proceed | P9.42 |
 | T9-058 | verifier | Anchoring publication in three parts, consecutive Originals inscriptions on the sat with an unrelated inscription between two of them | One publication, taking effect when the final part confirms, at the final part’s position in chain order; the unrelated inscription does not interrupt it | P9.32 |
 | T9-059 | verifier | Parts of a publication interrupted by another Originals inscription on the sat | The interrupted parts rejected; the interrupting inscription considered on its own | P9.32 |
 | T9-060 | verifier | Publication whose final part is not yet inscribed or not yet confirmed | No change of state or holder | P9.32 |
@@ -552,7 +554,7 @@ Each core rule and the number of rows that test it. Every core rule has at least
 - Section 6: P6.1 (1), P6.2 (1), P6.3 (1), P6.4 (1), P6.5 (10), P6.6 (6), P6.7 (9), P6.8 (6), P6.9 (13).
 - Section 7: P7.1 (4), P7.2 (1), P7.3 (1), P7.4 (7), P7.5 (8), P7.6 (1), P7.7 (5), P7.8 (11), P7.9 (6), P7.10 (2), P7.11 (1), P7.12 (5), P7.13 (7), P7.14 (8), P7.15 (6), P7.16 (4), P7.17 (18), P7.18 (10), P7.19 (10), P7.20 (13), P7.21 (9), P7.22 (20), P7.23 (1).
 - Section 8: P8.1 (1), P8.2 (1), P8.3 (2), P8.4 (2), P8.5 (14).
-- Section 9: P9.1 (1), P9.2 (2), P9.3 (1), P9.4 (1), P9.5 (9), P9.6 (3), P9.7 (3), P9.8 (1), P9.9 (1), P9.10 (15), P9.11 (4), P9.12 (8), P9.13 (9), P9.14 (1), P9.15 (42), P9.16 (17), P9.17 (25), P9.18 (15), P9.30 (27), P9.31 (12), P9.32 (7), P9.33 (33), P9.34 (8), P9.35 (5), P9.36 (5), P9.37 (2), P9.38 (6), P9.39 (1), P9.40 (1), P9.41 (2).
+- Section 9: P9.1 (1), P9.2 (2), P9.3 (1), P9.4 (1), P9.5 (9), P9.6 (3), P9.7 (3), P9.8 (1), P9.9 (1), P9.10 (15), P9.11 (4), P9.12 (8), P9.13 (9), P9.14 (1), P9.15 (42), P9.16 (17), P9.17 (25), P9.18 (15), P9.30 (27), P9.31 (12), P9.32 (7), P9.33 (33), P9.34 (8), P9.35 (5), P9.36 (5), P9.37 (2), P9.38 (6), P9.39 (1), P9.40 (1), P9.41 (2), P9.42 (2).
 - Section 14: P14.1 (12), P14.2 (4), P14.3 (10), P14.4 (12), P14.5 (13), P14.6 (6), P14.7 (3), P14.8 (8), P14.9 (3), P14.10 (12), P14.11 (2), P14.12 (21), P14.13 (18), P14.14 (6), P14.15 (4), P14.16 (15), P14.17 (9), P14.25 (33), P14.26 (7), P14.27 (3), P14.28 (3), P14.29 (3).
 
 Not covered, because the requirement is out of the core: the read-authorization rules, signer sets, parent Originals and scopes, whose rows moved with them to the additions; the limit on nested parents; the read request’s member set and challenge entropy, which the additions define.
