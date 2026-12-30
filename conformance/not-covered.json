@@ -1,81 +1,30 @@
-{
-  "app": {
-    "why": "It is about what an app shows, asks or refuses on screen. There is no result a test could read from every implementation in the same way; a person has to look, or the app's own tests have to cover it.",
-    "rows": {
-      "T5-055": "what a signer is shown before it signs",
-      "T5-057": "the before-and-after view of permissions",
-      "T5-058": "the superseded branches shown before signing",
-      "T5-063": "the warning about sharing an output, and the author's confirmation",
-      "T7-057": "how an app words a verified result with historical authority",
-      "T7-081": "a live check that stops at a work limit; the report has no field for it",
-      "T8-003": "what an app calls encrypted",
-      "T8-004": "the notice before a first share",
-      "T8-006": "how a later correction is described",
-      "T9-040": "where an app shows a local-copy result",
-      "T9-083": "the notice before an inscription",
-      "T9-152": "how an app labels an unverified publication"
-    }
-  },
-  "storage": {
-    "why": "It is about an SDK's own saved work: drafts, commits, imports and retries. The specification sets the outcome but no common interface for reaching it, so each SDK has to test it itself.",
-    "rows": {
-      "T4-002": "a version counter given by the caller",
-      "T4-003": "an edit on a stale parent",
-      "T4-005": "metadata supplied, left out or null in an edit call",
-      "T6-001": "a signer that refuses during a commit",
-      "T6-002": "a commit cut off part way",
-      "T6-003": "the same accepted request sent again",
-      "T6-026": "how a draft is marked and kept apart",
-      "T6-032": "local history after a shared host refuses an entry",
-      "T7-003": "editing an imported Original without authority",
-      "T7-009": "importing an older history over a newer one",
-      "T7-033": "a carried log older than the local history",
-      "T7-043": "an opt-in kept as a setting",
-      "T8-005": "a storage adapter that reports success for bad bytes",
-      "T9-125": "a publish retried after a partial upload",
-      "T9-126": "uploads and index changes that must not sign anything"
-    }
-  },
-  "bitcoin": {
-    "why": "It needs a wallet, a Bitcoin node or transactions in flight. T14-093 is this repository's own regtest gate (npm run regtest), which needs Bitcoin Core and ord.",
-    "rows": {
-      "T9-016": "a failed, retried or reorganised transaction",
-      "T9-038": "refusing to inscribe a history that does not verify",
-      "T9-041": "the labels from submission to confirmation",
-      "T9-073": "refusing to inscribe an entry signed with a removed key",
-      "T9-111": "a submitted transaction no node shows",
-      "T9-127": "rebroadcasting",
-      "T9-128": "raising a fee",
-      "T9-142": "reading the author's log from its host before anchoring",
-      "T9-154": "showing earlier entries signed with a removed key, and the author's confirmation",
-      "T14-093": "the regtest gate"
-    }
-  },
-  "preview": {
-    "why": "It is about a writer making a WebP preview from an image, which needs an image encoder and a writer that takes the image. The cases do check how a reader treats previews.",
-    "rows": {
-      "T9-089": "a version that is not an image",
-      "T9-090": "a preview made from an image",
-      "T9-091": "an image that cannot be decoded or made small enough",
-      "T9-092": "two images with the same preview",
-      "T9-129": "a parent's preview not copied"
-    }
-  },
-  "resolver": {
-    "why": "It is about a live DID resolver asking hosts and method networks, which is outside the evidence set a verifier is given. The hosted vector and vectors/tools/check-btco-lookup.mjs check the fixtures for T3-014 to T3-016, not an implementation.",
-    "rows": {
-      "T3-005": "a served DID document that differs from the derived one",
-      "T3-014": "a did:webvh resolved beside a separate Originals lookup",
-      "T3-015": "a did:btco document on the same sat",
-      "T3-016": "an alias version that cannot be returned",
-      "T5-051": "which host a moved signer's log is asked from first"
-    }
-  },
-  "input": {
-    "why": "The situation cannot be handed to an implementation: the evidence set or the save request has no field for it.",
-    "rows": {
-      "T6-034": "a save request carries no sat evidence",
-      "T9-020": "the evidence set carries no block times"
-    }
-  }
-}
+[
+ {"rule": "3.1", "part": "A byte order mark, and other line ends than a line feed.", "reason": "Draft 4 does not name them."},
+ {"rule": "3.3", "part": "A writer uses the present time.", "reason": "A writer's rule. A reader cannot see when an entry was written."},
+ {"rule": "4.4", "part": "A website identity whose history uses witnesses.", "reason": "The evidence has no field for the witness file."},
+ {"rule": "4.6", "reason": "About what software shows an author before signing."},
+ {"rule": "5.1", "part": "Versions of the file are counted from 1.", "reason": "The report has no member for the number."},
+ {"rule": "5.3", "part": "Both branches are shown.", "reason": "About what an app shows. The cases check the result and the warning."},
+ {"rule": "6.1", "part": "What a writer refuses, and what it tells the person: a picture without its end mark, a page the comment would change, a file that still has a log block.", "reason": "Writer's rules. No case writes a file yet."},
+ {"rule": "6.2", "part": "What is said first, and how a match is shown.", "reason": "About what an app shows. The cases check the file's status and the bytes to show."},
+ {"rule": "6.4", "part": "What is said about a file without a log.", "reason": "About what an app shows. The cases check the report."},
+ {"rule": "6.5", "reason": "Bundles. No case makes or reads a ZIP file yet."},
+ {"rule": "6.6", "reason": "Bundles. No case makes or reads a ZIP file yet. The last sentence, on histories the reader already holds, also covers carried files, and each check here starts with nothing held."},
+ {"rule": "7.1", "reason": "Needs a website. No case hosts or fetches one yet."},
+ {"rule": "7.2", "reason": "Says what a web address is for. There is nothing to run."},
+ {"rule": "7.3", "reason": "Needs a reader that fetches. No case hosts or fetches a website yet."},
+ {"rule": "7.4", "reason": "About how a website serves and shows a file."},
+ {"rule": "7.5", "reason": "Needs a history fetched from a website. No case hosts or fetches one yet."},
+ {"rule": "8.1", "part": "What a writer checks before it signs the entry that names the sat.", "reason": "Writer's rules, and they need a wallet."},
+ {"rule": "8.2", "part": "The wallet keeps the sat until the anchor.", "reason": "Needs a wallet."},
+ {"rule": "8.5", "part": "Through which block the reader searched, and that the warning names the sat.", "reason": "The report has no member for either. The cases check the warnings."},
+ {"rule": "8.9", "part": "The label an app puts on a test.", "reason": "About what an app shows. The cases check the warning."},
+ {"rule": "8.10", "reason": "About what software tells an author before inscribing and a buyer before a sale."},
+ {"rule": "8.11", "part": "How the number is written, and when it is not shown.", "reason": "About what an app shows. The cases check the warnings it depends on."},
+ {"rule": "9.1", "part": "The files that are missing.", "reason": "Needs bundles."},
+ {"rule": "9.3", "part": "The words used, and where and when the identity's history was fetched.", "reason": "About what an app shows, and the evidence has no field for it."},
+ {"rule": "9.4", "part": "What the app shows, and the wallet output that the sale spends.", "reason": "About what an app shows, and it needs a wallet."},
+ {"rule": "10", "part": "One fetched file, one bundle, one fetch, and the warning before a log is too long for one inscription.", "reason": "Needs fetching, bundles and a writer."},
+ {"rule": "12.1", "part": "How the metadata is split into pushes, and that nothing changes when ord calls an inscription cursed, vindicated or a reinscription.", "reason": "The evidence holds what a Bitcoin index gives after it has read the inscription."},
+ {"rule": "12.5", "reason": "An example, not a rule. Its entry before is not printed, so its fingerprint cannot be worked out again."}
+]

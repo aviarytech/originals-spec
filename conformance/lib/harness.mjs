@@ -1,135 +1,51 @@
-// The case registry and the checks every report must meet.
-//
-// A case belongs to one row of the matrix in section 12. A row can have more
-// than one case; it passes only when all of them do. Expected results come
-// from the matrix and the rules, never from an implementation's output.
-import { jcs, digest } from './world.mjs';
+// The case registry and the checks a case can make. An expected result comes
+// from a rule of spec/originals.md, never from an implementation's output.
+import { jcs } from './make.mjs';
 
 export const cases = [];
-/** `needs` is the adapter method the case calls: `verify` unless stated. */
-export const row = (id, title, run, { needs = ['verify'], also = [] } = {}) => cases.push({ id, title, run, needs: [needs].flat(), also });
+/** A case for one numbered rule. `needs`: the adapter's functions it calls. */
+export const rule = (id, title, run, { needs = ['check'] } = {}) => cases.push({ id, title, run, needs });
 
-// ---------- P14.25: the closed lists ----------
-export const AXES = {
-  outcome: ['verified', 'incomplete', 'invalid', 'unsupported'], binding: ['bound', 'unbound'],
-  history: ['valid', 'limit-exceeded', 'invalid'], identity: ['complete', 'incomplete', 'failed'],
-  authority: ['current', 'historical'], state: ['current', 'valid-as-of', 'historical-checkpoint', 'conflict', 'none'],
-  lifecycle: ['active', 'deactivated'], availability: ['complete', 'partial', 'none'],
-  offline: ['self-contained', 'needs-external'], bitcoin: ['not-anchored', 'anchored', 'undetermined', 'missing-evidence', 'not-read'],
+export const RESULTS = ['verified', 'incomplete', 'invalid', 'unsupported'];
+/** The warnings and notes the rules call for, by the names this suite gives them. */
+export const WARNINGS = {
+  branches: '5.3', 'copy-not-used': '5.3, 6.3', 'copy-not-counted': 'part 9, step 2', 'copy-fault': 'part 9, steps 2 and 3', 'histories-disagree': '4.5', 'key-removed': '8.4', 'claim-unchecked': '8.5',
+  'not-searched': '8.5', 'sat-taken': '8.11', 'sat-unread': 'part 9, step 3', 'test-network': '8.9', ended: '9.4', 'not-on-bitcoin': '8.11',
 };
-export const CODE_RULES = {
-  'target-missing': ['P3.2'], 'resource-missing': ['P7.4'], 'resource-mismatch': ['P7.4'], 'signer-history-missing': ['P5.6'],
-  'signer-version-missing': ['P7.8'], 'proof-unchecked': ['P7.19'], 'entry-rejected': null, 'anchoring-sat-not-read': ['P7.14', 'P9.17', 'P9.10'],
-  'signer-sat-not-read': ['P9.35'], 'inscription-unverifiable': ['P9.15'], 'publication-waiting': ['P9.36'], 'input-unusable': ['P7.17'],
-  'insufficient-depth': ['P7.22'], 'signer-sat-with-holder': ['P5.13'],
-};
-const CODES = Object.keys(CODE_RULES);
-const EXTERNAL = new Set(['resource-missing', 'resource-mismatch', 'signer-history-missing', 'signer-version-missing', 'anchoring-sat-not-read', 'signer-sat-not-read']);
-const cmp = (a = '', b = '') => { const x = [...a], y = [...b]; for (let i = 0; i < Math.min(x.length, y.length); i++) if (x[i] !== y[i]) return x[i].codePointAt(0) - y[i].codePointAt(0); return x.length - y.length; };
-const members = (o, required, optional = []) => { const k = Object.keys(o ?? {}); return required.every((m) => k.includes(m)) && k.every((m) => required.includes(m) || optional.includes(m)); };
+const short = (v) => { const s = typeof v === 'string' ? v : v instanceof Uint8Array ? `${v.length} bytes` : jcs(v ?? null); return s.length > 120 ? s.slice(0, 117) + '…' : s; };
+const at = (r, path) => path.split('.').reduce((o, k) => o?.[k], r);
 
-/** Everything wrong with a report's form and its derived members (P7.18–P7.22, P14.25). */
-export function reportProblems(r, evidence) {
-  const out = [];
-  const say = (rule, text) => out.push(`${rule}: ${text}`);
-  if (!r || typeof r !== 'object') return ['P14.25: no report'];
-  if (!members(r, ['type', 'profile', 'original', 'checkpoint', 'evidence', 'axes', 'entries', 'signers', 'diagnostics'], ['bitcoin'])) say('P14.25', `report members ${Object.keys(r)}`);
-  if (r.type !== 'OriginalsVerificationReport' || r.profile !== 'og:1.0-draft.1') say('P14.25', 'type or profile');
-  const wanted = evidence.inputs.map(({ kind, source, bytes }) => ({ kind, source, digest: digest(bytes) }));
-  const set = (xs) => xs.map((x) => jcs(x)).sort().join();
-  if (set(r.evidence?.inputs ?? []) !== set(wanted)) say('P7.17', 'evidence.inputs does not identify every input by kind, source and digest');
-  if (jcs(r.evidence?.tip ?? null) !== jcs(evidence.tip) || (r.evidence?.network ?? null) !== evidence.network) say('P7.17', 'evidence does not state the network and tip');
-  const a = r.axes ?? {};
-  if (a.outcome === 'unsupported') {
-    if (jcs(a) !== '{"outcome":"unsupported"}' || r.entries.length || r.signers.length || r.diagnostics.length || r.bitcoin || r.original !== null || r.checkpoint !== null) say('P14.25', 'an unsupported report holds more than its outcome');
-    return out;
-  }
-  if (!members(a, Object.keys(AXES))) say('P7.18', `axes ${Object.keys(a)}`);
-  for (const [k, v] of Object.entries(a)) if (AXES[k] && !AXES[k].includes(v)) say('P7.18', `${k} is ${v}`);
-  const invalid = a.history === 'invalid' || a.binding === 'unbound' || a.identity === 'failed';
-  const targetMissing = r.diagnostics.some((d) => d.code === 'target-missing');
-  const incomplete = a.identity === 'incomplete' || ['missing-evidence', 'undetermined'].includes(a.bitcoin) || (a.state === 'none' && targetMissing);
-  const outcome = invalid ? 'invalid' : incomplete ? 'incomplete' : 'verified';
-  if (a.outcome !== outcome) say('P7.18', `outcome is ${a.outcome}, and the other axes make it ${outcome}`);
-  if ((r.checkpoint === null) !== (a.state === 'none')) say('P14.25', `checkpoint ${r.checkpoint} with state ${a.state}`);
-  if ((a.bitcoin === 'anchored') !== ('bitcoin' in r)) say('P14.25', 'the bitcoin member is present exactly when bitcoin is anchored');
-  if (a.offline !== (r.diagnostics.some((d) => EXTERNAL.has(d.code)) ? 'needs-external' : 'self-contained')) say('P7.21', `offline is ${a.offline}, against its diagnostics`);
-  if (a.state === 'none' && !r.checkpoint && a.availability !== 'complete') say('P7.18', 'availability with no checkpoint');
-  for (const e of r.entries) {
-    const L = `entry ${String(e.versionId).slice(0, 12)}`;
-    if (e.status === 'accepted') {
-      if (!members(e, ['versionId', 'status', 'authority', 'endorsed', 'ordering'], ['block'])) say('P14.25', `${L} members ${Object.keys(e)}`);
-      if (!['current-key', 'key-removed-since', 'did-deactivated-since'].includes(e.authority)) say('P7.19', `${L} authority ${e.authority}`);
-      if (!['claimed', 'existed-by-block', 'chain-ordered'].includes(e.ordering)) say('P7.19', `${L} ordering ${e.ordering}`);
-      if (('block' in e) !== (e.ordering !== 'claimed')) say('P14.25', `${L} block`);
-    } else if (e.status === 'rejected') { if (!members(e, ['versionId', 'status', 'rule'])) say('P14.25', `${L} members ${Object.keys(e)}`); }
-    else if (!['unchecked', 'unverifiable', 'waiting', 'ignored', 'conflicting'].includes(e.status)) say('P7.19', `${L} status ${e.status}`);
-    else if (!members(e, ['versionId', 'status'])) say('P14.25', `${L} members ${Object.keys(e)}`);
-  }
-  const ds = r.diagnostics;
-  for (const d of ds) {
-    if (!members(d, ['code', 'rule', 'item', 'reason'])) say('P14.25', `diagnostic members ${Object.keys(d)}`);
-    if (!(d.code in CODE_RULES)) say('P14.25', `diagnostic code ${d.code}`);
-    else if (CODE_RULES[d.code] && !CODE_RULES[d.code].includes(d.rule)) say('P14.25', `${d.code} carries rule ${d.rule}`);
-  }
-  for (let i = 1; i < ds.length; i++) {
-    const [x, y] = [ds[i - 1], ds[i]];
-    const c = CODES.indexOf(x.code) - CODES.indexOf(y.code) || cmp(x.item?.id, y.item?.id) || cmp(x.item?.versionId, y.item?.versionId);
-    if (c > 0) say('P14.25', `diagnostics out of order at ${y.code}`);
-    if (c === 0) say('P14.25', `two diagnostics for one code and item: ${y.code}`);
-  }
-  const has = (code, id) => ds.some((d) => d.code === code && d.item?.id === id);
-  for (const e of r.entries) {
-    if (e.status === 'rejected' && !has('entry-rejected', e.versionId)) say('P14.25', 'a rejected entry has no entry-rejected diagnostic');
-    if (e.status === 'unchecked' && !has('proof-unchecked', e.versionId)) say('P14.25', 'an unchecked entry has no proof-unchecked diagnostic');
-  }
-  for (const s of r.signers) if (!members(s, ['did', 'role', 'latestVersionId', 'source', 'freshness'], ['obtained'])) say('P14.25', `signer members ${Object.keys(s)}`);
-  if (r.bitcoin && !members(r.bitcoin, ['sat', 'holder', 'conflictingAnchors', 'undecidedEarlierAnchors', 'unverifiable', 'waiting'])) say('P14.25', `bitcoin members ${Object.keys(r.bitcoin)}`);
-  if (r.bitcoin && !members(r.bitcoin.holder, ['address', 'outpoint', 'uniqueness'])) say('P14.25', 'holder members');
-  return out;
-}
-
-/** Two reports are the same when equal as JSON values, ignoring each diagnostic's `reason` (P14.25). */
-export const sameReport = (a, b) => {
-  const strip = (r) => jcs({ ...r, diagnostics: (r.diagnostics ?? []).map(({ reason, ...d }) => d) });
-  return strip(a) === strip(b);
-};
-const withoutInputs = (r) => ({ ...r, evidence: { ...r.evidence, inputs: [] } });
-export const sameResult = (a, b) => sameReport(withoutInputs(a), withoutInputs(b));
-
-// ---------- What a case is given ----------
 export class T {
-  constructor(adapter) { this.adapter = adapter; this.failures = []; this.checks = 0; this.form = []; this.wrongRules = []; }
+  constructor(adapter) { this.adapter = adapter; this.failures = []; this.lacks = new Set(); this.checks = 0; this.reports = 0; }
   ok(condition, message) { this.checks++; if (!condition) this.failures.push(message); return !!condition; }
   equal(actual, expected, what) { return this.ok(jcs(actual ?? null) === jcs(expected ?? null), `${what}: got ${short(actual)}, expected ${short(expected)}`); }
-  async report(evidence) {
-    const r = await this.adapter.verify(evidence);
-    this.reports = (this.reports ?? 0) + 1;
-    for (const p of reportProblems(r, evidence)) this.form.push(p);
+  /** One check, and the same evidence in another order, which must give the same result (9.5). */
+  async check(ev) {
+    const r = await this.one(ev);
+    const shuffled = { ...ev, copies: [...ev.copies].reverse(), identities: [...ev.identities].reverse(), bitcoin: ev.bitcoin && { ...ev.bitcoin, inscriptions: [...ev.bitcoin.inscriptions].reverse(), unread: [...ev.bitcoin.unread].reverse() } };
+    if (ev.copies.length > 1 || ev.identities.length > 1 || ev.bitcoin?.inscriptions.length > 1) {
+      const s = await this.one(shuffled);
+      for (const k of ['result', 'version', 'buyer', 'bitcoin.sat', 'file.status']) if (this.gives(k)) this.ok(jcs(at(r, k) ?? null) === jcs(at(s, k) ?? null), `9.5: ${k} is ${short(at(r, k))}, and ${short(at(s, k))} with the same evidence in another order`);
+    }
     return r;
   }
-  axes(r, expected, what = 'report') { for (const [k, v] of Object.entries(expected)) this.ok([v].flat().includes(r.axes?.[k]), `${what}: ${k} is ${r.axes?.[k]}, expected ${[v].flat().join(' or ')}`); }
-  label(r, entry) { return r.entries?.find((e) => e.versionId === (entry.versionId ?? entry)); }
-  status(r, entry, status, what = `entry ${(entry.versionId ?? entry).split('-')[0]}`) { return this.ok(this.label(r, entry)?.status === status, `${what} is ${this.label(r, entry)?.status ?? 'not listed'}, expected ${status}`); }
-  /** The one diagnostic with this code and item. */
-  diagnostic(r, code, item, rule) {
-    const d = r.diagnostics?.filter((x) => x.code === code && (!item || jcs(x.item) === jcs(item))) ?? [];
-    this.ok(d.length === 1, `expected one ${code} diagnostic${item ? ` for ${short(item)}` : ''}, got ${d.length} (${(r.diagnostics ?? []).map((x) => x.code).join(', ') || 'none'})`);
-    if (rule && d[0]) this.ok(d[0].rule === rule, `${code} carries rule ${d[0].rule}, expected ${rule}`);
-    return d[0];
+  async one(ev) {
+    const r = await this.adapter.check(ev); this.reports++;
+    this.ok(ev.file && r.result === null ? !this.gives('file.log') || r.file?.log === false : RESULTS.includes(r.result), `part 9: the result is ${short(r.result)}`);
+    return r;
   }
-  noDiagnostic(r, code) { this.ok(!r.diagnostics?.some((d) => d.code === code), `unexpected ${code} diagnostic`); }
-  /** The control beside a rejection: the same builder without the fault verifies. */
-  verified(r, what = 'the unbroken control') { return this.ok(r.axes?.outcome === 'verified', `${what} is ${r.axes?.outcome}, expected verified (${rejections(r)})`); }
-  /** An entry of a copy that must be rejected: never accepted, and the outcome is invalid. */
-  rejected(r, entry, { rules, identity } = {}, what = 'the broken entry') {
-    const label = entry && this.label(r, entry);
-    this.ok(label?.status !== 'accepted', `${what} was accepted`);
-    if (label) this.ok(label.status === 'rejected', `${what} is ${label.status}, expected rejected`);
-    this.ok(r.axes?.outcome === 'invalid', `${what}: outcome is ${r.axes?.outcome}, expected invalid`);
-    if (identity) this.ok(r.axes?.identity === 'failed', `${what}: identity is ${r.axes?.identity}, expected failed`);
-    if (rules && label?.rule && ![rules].flat().includes(label.rule)) this.wrongRules.push(`${what}: named ${label.rule}, the matrix cites ${[rules].flat().join(', ')}`);
+  gives(path) { const g = this.adapter.gives; return !g || g.includes(path); }
+  /** A check of a member of the report. A list of expected values means that any of them will do. A member the adapter does not give is noted, and the case then counts as partly checked. */
+  is(r, path, expected, what = '') {
+    if (!this.gives(path)) { this.lacks.add(path); return true; }
+    const v = at(r, path), want = [expected].flat();
+    return this.ok(want.some((w) => jcs(v ?? null) === jcs(w ?? null)), `${what ? `${what}: ` : ''}${path} is ${short(v)}, expected ${want.map(short).join(' or ')}${path === 'result' && r.reason ? ` (${short(r.reason)})` : ''}`);
+  }
+  /** A check of a member that is a list: the whole list must be the same. */
+  list(r, path, expected) { if (!this.gives(path)) this.lacks.add(path); else this.equal(at(r, path), expected, path); }
+  warns(r, name, expected = true, what = '') {
+    if (!(name in WARNINGS)) throw new Error(`no warning is called ${name}`);
+    if (this.adapter.warnings && !this.adapter.warnings.includes(name)) { this.lacks.add(`warning ${name}`); return true; }
+    return this.ok((r.warnings ?? []).includes(name) === expected, `${what ? `${what}: ` : ''}${expected ? 'no' : 'an unexpected'} "${name}" warning (${WARNINGS[name]})`);
   }
 }
-const rejections = (r) => (r.diagnostics ?? []).map((d) => `${d.code} ${d.rule}: ${d.reason}`).join('; ').slice(0, 300) || 'no diagnostics';
-const short = (v) => { const s = typeof v === 'string' ? v : jcs(v ?? null); return s.length > 140 ? s.slice(0, 137) + '…' : s; };
