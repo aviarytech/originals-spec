@@ -3,8 +3,9 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node -e \"import('spec-up').then(m => m.default({ nowatch: true }))\" && cp security-review.html docs/",
-    "edit": "mkdir -p docs && cp security-review.html docs/ && node -e \"import('spec-up').then(m => m.default())\"",
+    "build": "node -e \"import('spec-up').then(m => m.default({ nowatch: true }))\" && npm run static",
+    "static": "mkdir -p docs/draft-3 && cp security-review.html docs/ && cp security-review.html docs/draft-3/ && cp -R spec/moved/. docs/",
+    "edit": "npm run static && node -e \"import('spec-up').then(m => m.default())\"",
     "vectors": "node vectors/tools/generate.mjs",
     "vectors:check": "node vectors/tools/check.mjs && node vectors/tools/check-mutations.mjs",
     "regtest": "node vectors/regtest/run.mjs"

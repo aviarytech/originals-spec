@@ -3,6 +3,8 @@ Originals Protocol
 
 **Specification Status:** [[badge: Editor’s Draft 0.1]]
 
+**Replaced:** This is draft 3, the last version of the earlier, longer specification. [Draft 4](../index.html) replaces it. The text below is unchanged and kept for software and test files made for it.
+
 **Date:** 21 November 2026 · Review draft · Protocol and SDK design
 
 **Latest Draft:**
