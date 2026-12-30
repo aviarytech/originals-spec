@@ -3,6 +3,8 @@ Originals Protocol: experimental additions
 
 **Specification Status:** [[badge: Experimental, additions-draft.1]]
 
+**Replaced:** These additions were written for the earlier, longer specification, whose last version is draft 3. [Draft 4](../../index.html) replaces it and has no additions. The text below is unchanged.
+
 **Date:** 21 November 2026 · Experimental · Not part of did:og 1.0
 
 **Core specification:**

@@ -1,25 +1,30 @@
-# Originals Protocol specification
+# Originals specification
 
-[Read the VH-based Editor’s Draft 0.1](https://aviarytech.github.io/originals-spec/).
+[Read draft 4](https://aviarytech.github.io/originals-spec/). It is an early draft: it has not run on Bitcoin, no outside security expert has reviewed it, and the Originals SDK does not support it.
 
-This is a review draft of the Originals Protocol. It is a protocol and SDK design for review, not a finalized standard or an implementation.
+An Original is a file with a signed history that anyone can check, and that can live on one Bitcoin sat. Draft 4 is the whole specification in 12 short parts and about 6,500 words. Its method value is `og:1.0-draft.4`.
 
-The draft contains 14 sections, a 498-test conformance matrix, each test with a stable ID, and a decision register (D1–D28) recording the choices taken and those still open. Each Original is a `did:og`, the Originals DID method, which defines its own log format, keeping the entry shape and hash algorithms of the Verifiable History Log (VH-Log) and did:vh without depending on either, while useful SDK semantics are retained. Each signer signs the VH entry twice, with an Ed25519 key and an ML-DSA-44 post-quantum key both bound to their own DID: the Original’s one author, or an editor the author has granted. A verifier requires both signatures, so the history stays authentic if either algorithm is broken (D26). Asset logs have no witnesses: off Bitcoin an Original’s ordering is claimed only, and anchoring it on Bitcoin orders its entries on the anchoring sat and gives it a provisional holder. The anchoring sat carries the complete log, so Bitcoin supplies the publication and anchoring evidence, and the history of every did:btco signer; verifying a did:vh or did:webvh signer also requires its resolved DID log, as separate evidence that is not inscribed (P9.18, P9.33).
+## What is here
+
+| Folder | What it holds |
+| --- | --- |
+| `spec/originals.md` | Draft 4, the current text, in one file |
+| `spec/draft-3/` | [Draft 3](https://aviarytech.github.io/originals-spec/draft-3/), the last version of the earlier, longer specification, and its experimental additions. Draft 4 replaces it. It is kept for software and test files made for it |
+| `spec/moved/` | Pages that send old addresses to where the text is now |
+| `vectors/` | Test vectors for draft 3. There are none for draft 4 yet |
 
 ## Editing
 
-The spec is written in [Spec-Up](https://github.com/decentralized-identity/spec-up) markdown under `spec/`, one file per section. It renders to `docs/index.html`, and pushes to master publish it to GitHub Pages.
-
-The repository holds two documents. The core, `spec/`, is `did:og` 1.0: one author, editors, and the local, hosted and Bitcoin layers (D13). Signer sets, parent Originals, scoped grants and read authorization are not part of it. They are kept as an experimental additions document under `spec/additions/`, which renders to `docs/additions/index.html`, with its own 66 conformance tests; open review findings against it are tracked as GitHub issues.
+The text is [Spec-Up](https://github.com/decentralized-identity/spec-up) Markdown. It renders to `docs/index.html`, and pushes to master publish it to GitHub Pages.
 
 ```sh
 npm install
 npm run build   # render once
 npm run edit    # re-render on change
-npm run vectors        # regenerate the test vectors in vectors/
-npm run vectors:check  # verify the test vectors independently
+npm run vectors        # regenerate the draft 3 test vectors in vectors/
+npm run vectors:check  # verify the draft 3 test vectors independently
 ```
 
-Provisional test vectors for the current method value, `og:1.0-draft.3`, are under `vectors/` (P14.26). They cover the local, hosted and Bitcoin (synthetic regtest) layers, and an implementation must reproduce them byte for byte and report for report (D21).
+In `spec/originals.md`, start a part with `## 3. The log` and a rule with `**3.1 File.**`, and refer to them as `3.1`, `part 6` or `Parts 6, 7 and 8`. The plugin in `plugins/rules.mjs` gives them anchors and links the references. The build stops when a number is out of order or a reference points at nothing.
 
-Write proposed rules as paragraphs starting with their number (`P5.3 A verifier MUST ...`) and open decisions as `D2 ...`. The plugin in `plugins/originals.mjs` gives them anchors and links every mention of `P5.3`, `D2`, `[S4]` or `section 5` in the text.
+The rules of draft 3 are written `P5.3 A verifier MUST ...` and its decisions `D2 ...`. The plugin in `plugins/originals.mjs` does the same for them.

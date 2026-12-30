@@ -1,5 +1,7 @@
 # did:og test vectors (provisional)
 
+**These are for draft 3, not the current draft 4.** The rule numbers below (P14.1) are those of [draft 3](https://aviarytech.github.io/originals-spec/draft-3/). There are no public test vectors for draft 4 yet.
+
 These vectors are for the method value `og:1.0-draft.3` (P14.1). They are **provisional**, like the parts of section 14 they exercise, and are regenerated under a new draft number whenever a choice they depend on changes. Where a vector and the specification disagree, the specification governs (P14.26).
 
 ```sh
