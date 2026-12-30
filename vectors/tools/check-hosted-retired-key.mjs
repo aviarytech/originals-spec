@@ -2,7 +2,7 @@
 // new key. The report checker verifies each candidate from its signed bytes and
 // signer history. This evaluates the reference admission rule, not the SDK's
 // persistence, HTTP transport, or retry UI.
-import { key, next, proof } from './lib.mjs';
+import { hybrid, key, next, pqKey } from './lib.mjs';
 import { defaultCheck, offChainReport } from './report-lib.mjs';
 import { eq, ok } from './verify-lib.mjs';
 
@@ -11,14 +11,16 @@ export async function checkHostedRetiredKey({ evidenceSet, log, signerLog, resou
   const author = head.state.author;
   const oldKey = key('relative-ids-rotated author key-1');
   const newKey = key('relative-ids-rotated author key-2');
+  const oldPq = pqKey('relative-ids-rotated author pq-1');
+  const newPq = pqKey('relative-ids-rotated author pq-2');
   const currentRef = { did: author.did, verificationMethod: `${author.did}#key-2`, versionId: signerLog.at(-1).versionId };
   const intended = { ...head.state.asset, name: 'Field notes, revised' };
-  const make = (ref, secret, versionTime) => next(head, {
+  const make = (ref, ed, pq, pqVm, versionTime) => next(head, {
     versionTime, parameters: {},
     state: { ...head.state, author: ref, operation: 'update', asset: intended, transitions: [] },
-  }, (entry) => proof(secret, entry, ref.verificationMethod));
-  const draft = make(author, oldKey, '2026-01-02T12:00:00Z');
-  const reconciled = make(currentRef, newKey, '2026-01-04T12:00:00Z');
+  }, hybrid(ed, pq, ref, pqVm));
+  const draft = make(author, oldKey, oldPq, `${author.did}#pq-1`, '2026-01-02T12:00:00Z');
+  const reconciled = make(currentRef, newKey, newPq, `${author.did}#pq-2`, '2026-01-04T12:00:00Z');
   const classify = (candidate, authorLog) => offChainReport({
     evidenceSet, log: [...log, candidate], authorLog, resources,
   });

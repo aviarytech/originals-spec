@@ -1,9 +1,25 @@
 {
   "specs": [
     {
-      "title": "Originals Protocol",
+      "title": "Originals specification",
       "spec_directory": "./spec",
       "output_path": "./docs",
+      "markdown_paths": [
+        "originals.md"
+      ],
+      "source": {
+        "host": "github",
+        "account": "aviarytech",
+        "repo": "originals-spec"
+      },
+      "plugins": [
+        "./plugins/rules.mjs"
+      ]
+    },
+    {
+      "title": "Originals Protocol, draft 3 (replaced)",
+      "spec_directory": "./spec/draft-3",
+      "output_path": "./docs/draft-3",
       "markdown_paths": [
         "00-header.md",
         "01-purpose.md",
@@ -31,9 +47,9 @@
       ]
     },
     {
-      "title": "Originals Protocol: experimental additions",
-      "spec_directory": "./spec/additions",
-      "output_path": "./docs/additions",
+      "title": "Originals Protocol, draft 3: experimental additions (replaced)",
+      "spec_directory": "./spec/draft-3/additions",
+      "output_path": "./docs/draft-3/additions",
       "markdown_paths": [
         "00-header.md",
         "01-terms.md",

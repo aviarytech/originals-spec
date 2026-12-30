@@ -4,7 +4,8 @@
 // metadata and ord envelopes, and verifies did:webvh logs with didwebvh-ts.
 import { ed25519 } from '@noble/curves/ed25519.js';
 import { sha256 } from '@noble/hashes/sha2.js';
-import { base58 } from '@scure/base';
+import { ml_dsa44 } from '@noble/post-quantum/ml-dsa.js';
+import { base58, base64urlnopad } from '@scure/base';
 import canonicalize from 'canonicalize';
 import { resolveDIDFromLog } from 'didwebvh-ts';
 export const te = new TextEncoder(), td = new TextDecoder('utf-8', { fatal: true });
@@ -54,6 +55,33 @@ export function verifyProof(doc, p, pub, label, { allowCreated }) {
   const data = new Uint8Array(64);
   data.set(sha(J(options)), 0); data.set(sha(J(doc)), 32);
   ok(ed25519.verify(sig, data, pub, { zip215: false }), `${label}: signature verifies`);
+}
+
+// ---------- ML-DSA-44 / mldsa44-jcs-2024 (P14.8) ----------
+// base64url without padding, and only the canonical encoding of its bytes.
+const b64u = (s, label) => {
+  let b = null;
+  try { b = base64urlnopad.decode(s); } catch { /* not base64url */ }
+  ok(b !== null && base64urlnopad.encode(b) === s, `${label}: canonical base64url without padding`);
+  return b ?? new Uint8Array(0);
+};
+export function decodePqMultikey(mk) {
+  ok(mk[0] === 'u', 'ML-DSA-44 multikey is base64url (`u`)');
+  const b = b64u(mk.slice(1), 'ML-DSA-44 multikey');
+  ok(b.length === 2 + 1312 && b[0] === 0x90 && b[1] === 0x24, 'ML-DSA-44 Multikey: prefix 0x9024 and 1,312 bytes (P14.8)');
+  return b.slice(2);
+}
+export function verifyPqProof(doc, p, pub, label) {
+  eq(Object.keys(p).sort(), ['cryptosuite', 'proofPurpose', 'proofValue', 'type', 'verificationMethod'], `${label}: ML-DSA proof members`);
+  ok(p.type === 'DataIntegrityProof' && p.cryptosuite === 'mldsa44-jcs-2024' && p.proofPurpose === 'assertionMethod', `${label}: ML-DSA proof type, cryptosuite and purpose`);
+  const { proofValue, ...options } = p;
+  ok(proofValue[0] === 'u', `${label}: ML-DSA proofValue multibase is base64url`);
+  const sig = b64u(proofValue.slice(1), `${label}: ML-DSA proofValue`);
+  ok(sig.length === 2420, `${label}: 2,420-byte ML-DSA-44 signature`);
+  const data = new Uint8Array(64);
+  data.set(sha(J(options)), 0); data.set(sha(J(doc)), 32);
+  // ML-DSA.Verify with an empty context string (pure ML-DSA, not HashML-DSA).
+  ok(ml_dsa44.verify(sig, data, pub), `${label}: ML-DSA-44 signature verifies`);
 }
 
 // ---------- VH-Log chain: SCID and entry hashes ----------
@@ -107,18 +135,20 @@ const versionNumber = (versionId) => Number.parseInt(versionId, 10);
 // ---------- did:og asset log under the profile (the checks the vectors exercise) ----------
 export const STATE = ['asset', 'author', 'id', 'operation', 'transitions'];
 export const ASSET_REQ = ['aliases', 'name', 'network', 'resource', 'status'];
-export const ASSET_OPT = ['body', 'editors', 'metadata', 'preview'];
+export const ASSET_OPT = ['body', 'editors', 'metadata', 'preview', 'sat'];
+// Total supply of sats: a reserved sat's number is below it (P14.5).
+const SAT_SUPPLY = 2099999997690000n;
 // `author` is the author DID's versions by versionId (webvhVersions), so each entry is
 // checked at the version it names (P5.3), or one document when the caller has already
 // resolved the one version every entry names (the regtest gate).
 export function checkOgLog(entries, author, resources, label, network = 'regtest') {
   const scid = checkChain(entries, label);
   const did = `did:og:${scid}`;
-  eq(entries[0].parameters, { method: 'og:1.0-draft.1', scid, updateKeys: [] }, `${label}: genesis parameters, updateKeys [] (P14.1)`);
+  eq(entries[0].parameters, { method: 'og:1.0-draft.3', scid, updateKeys: [] }, `${label}: genesis parameters, updateKeys [] (P14.1)`);
   entries.forEach((entry, i) => {
     eq(Object.keys(entry).sort(), ['parameters', 'proof', 'state', 'versionId', 'versionTime'], `${label} entry ${i + 1}: entry members (P14.27)`);
     ok(/^[1-9][0-9]*-z?[1-9A-HJ-NP-Za-km-z]+$/.test(entry.versionId) && !entry.versionId.includes('-z'), `${label} entry ${i + 1}: versionId form (P14.27)`);
-    ok(Array.isArray(entry.proof) && entry.proof.length === 1, `${label} entry ${i + 1}: proof is an array of one (P14.27)`);
+    ok(Array.isArray(entry.proof) && entry.proof.length === 2, `${label} entry ${i + 1}: proof is a proof set of two (P14.27)`);
   });
   let anchored = false;
   entries.forEach((entry, i) => {
@@ -147,12 +177,17 @@ export function checkOgLog(entries, author, resources, label, network = 'regtest
     const keys = Object.keys(s.asset);
     ok(ASSET_REQ.every((k) => keys.includes(k)) && keys.every((k) => ASSET_REQ.includes(k) || ASSET_OPT.includes(k)), `${L}: asset members (P14.5)`);
     ok(s.asset.network === network && s.asset.network === entries[0].state.asset.network, `${L}: network fixed (P9.34)`);
+    // A reserved sat: set only at genesis, then carried unchanged, in decimal with no sign or leading zero, below the supply (P9.37, P14.5).
+    ok(s.asset.sat === entries[0].state.asset.sat, `${L}: sat set at genesis and unchanged (P9.37)`);
+    if ('sat' in s.asset) ok(typeof s.asset.sat === 'string' && /^(0|[1-9][0-9]*)$/.test(s.asset.sat) && BigInt(s.asset.sat) < SAT_SUPPLY, `${L}: sat form (P14.5)`);
     const btco = s.asset.aliases.filter((a) => a.startsWith('did:btco:'));
     ok(('body' in s.asset) === (btco.length > 0), `${L}: body present exactly with a did:btco alias (P14.5)`);
     if (btco.length) {
       const prefix = { mainnet: '', regtest: 'reg:', signet: 'sig:', testnet: 'test:' }[network];
       const alias = prefix === undefined ? null : new RegExp(`^did:btco:${prefix}(0|[1-9][0-9]{0,15})$`);
-      ok(alias?.test(btco[0]), `${L}: did:btco alias names the genesis network (P9.10)`); anchored = true; }
+      ok(alias?.test(btco[0]), `${L}: did:btco alias names the genesis network (P9.10)`);
+      if ('sat' in s.asset) ok(btco[0] === `did:btco:${prefix}${s.asset.sat}`, `${L}: anchored on the reserved sat (P9.38)`);
+      anchored = true; }
     // One transition exactly when the digest or the mediaType changes; `to` equals `from` when only the mediaType does (P14.4, P14.6).
     const prev = i ? entries[i - 1].state.asset.resource : null;
     const d = s.asset.resource.digest;
@@ -162,18 +197,29 @@ export function checkOgLog(entries, author, resources, label, network = 'regtest
     if (resources[d]) {
       ok(resourceDigest(resources[d]) === d && resources[d].length === s.asset.resource.size, `${L}: resource bytes match descriptor`);
     }
-    // Signer binding (P5.2, P5.3) against the author's did:webvh document.
-    ok(entry.proof.length === 1, `${L}: one proof`);
-    const p = entry.proof[0];
-    ok(p.verificationMethod === s.author.verificationMethod, `${L}: proof verificationMethod is the signer reference's`);
+    // Signer binding (P5.2, P5.3) against the author's did:webvh document: a Data
+    // Integrity proof set of two, in either order, one eddsa-jcs-2022 proof by the
+    // signer reference's verificationMethod and one mldsa44-jcs-2024 proof by a
+    // different method of the same DID, named in that proof's own verificationMethod (P5.12, P14.8).
+    eq(Object.keys(s.author).sort(), ['did', 'verificationMethod', 'versionId'], `${L}: signer reference members (P14.4)`);
+    ok(entry.proof.length === 2, `${L}: two proofs`);
+    const p = entry.proof.find((x) => x?.cryptosuite === 'eddsa-jcs-2022');
+    const q = entry.proof.find((x) => x?.cryptosuite === 'mldsa44-jcs-2024');
+    ok(!!p && !!q, `${L}: one eddsa-jcs-2022 and one mldsa44-jcs-2024 proof (P14.8)`);
+    if (!p || !q) return;
+    ok(p.verificationMethod === s.author.verificationMethod, `${L}: Ed25519 proof verificationMethod is the signer reference's verificationMethod`);
+    ok(q.verificationMethod !== p.verificationMethod, `${L}: the ML-DSA-44 proof names a different verification method (P5.3)`);
     const authorDoc = author instanceof Map ? author.get(s.author.versionId) : author;
     ok(!!authorDoc, `${L}: names a version of the author DID that the author log contains (P5.3)`);
     if (!authorDoc) return;
     const vm = findMethod(authorDoc, p.verificationMethod);
-    ok(vm && vm.type === 'Multikey' && vm.controller === authorDoc.id && listsAssertion(authorDoc, p.verificationMethod), `${L}: assertionMethod Multikey in the author's DID document`);
-    if (!vm) return;
+    const qvm = findMethod(authorDoc, q.verificationMethod);
+    ok(vm && vm.type === 'Multikey' && vm.controller === authorDoc.id && listsAssertion(authorDoc, p.verificationMethod), `${L}: Ed25519 assertionMethod Multikey in the author's DID document`);
+    ok(qvm && qvm.type === 'Multikey' && qvm.controller === authorDoc.id && listsAssertion(authorDoc, q.verificationMethod), `${L}: ML-DSA-44 assertionMethod Multikey in the author's DID document`);
+    if (!vm || !qvm) return;
     const { proof, ...doc } = entry;
     verifyProof(doc, p, decodeMultikey(vm.publicKeyMultibase), L, { allowCreated: false });
+    verifyPqProof(doc, q, decodePqMultikey(qvm.publicKeyMultibase), L);
   });
   return { did, anchored };
 }
@@ -219,7 +265,7 @@ export function checkBundle(files, ogDid, label) {
   const m = JSON.parse(td.decode(mBytes));
   ok(bytesEq(mBytes, J(m)), `${label}: manifest is its JCS form`);
   eq(Object.keys(m).sort(), ['checkpoint', 'completeness', 'format', 'head', 'missing', 'original', 'profile'], `${label}: manifest members`);
-  ok(m.format === 'originals-bundle/0.1' && m.profile === 'og:1.0-draft.1' && m.original === ogDid, `${label}: manifest values`);
+  ok(m.format === 'originals-bundle/0.1' && m.profile === 'og:1.0-draft.3' && m.original === ogDid, `${label}: manifest values`);
   const log = parseLines(files['asset/did.jsonl'], `${label} asset log`);
   ok(m.head === log[log.length - 1].versionId, `${label}: head is the log's last entry`);
   ok(log.some((e) => e.versionId === m.checkpoint), `${label}: checkpoint is an entry in the log`);
