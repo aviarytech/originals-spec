@@ -30,5 +30,5 @@ export default async function command() {
   const walk = (v) => { const x = pack(null, v); if (x !== v) return x; if (Array.isArray(v)) return v.map(walk); return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, y]) => [k, walk(y)])) : v; };
   const hello = await ask({ hello: true });
   const calls = Object.fromEntries((hello.can ?? ['check']).map((name) => [name, (...args) => ask({ call: name, with: args })]));
-  return { name: hello.name, gives: hello.gives, warnings: hello.warnings, ...calls, close: () => { p.stdin.end(); } };
+  return { name: hello.name, gives: hello.gives, warnings: hello.warnings, tells: hello.tells, ...calls, close: () => { p.stdin.end(); } };
 }

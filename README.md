@@ -11,7 +11,7 @@ An Original is a file with a signed history that anyone can check, and that can 
 | `spec/originals.md` | Draft 4, the current text, in one file |
 | `spec/draft-3/` | [Draft 3](https://aviarytech.github.io/originals-spec/draft-3/), the last version of the earlier, longer specification, and its experimental additions. Draft 4 replaces it. It is kept for software and test files made for it |
 | `spec/moved/` | Pages that send old addresses to where the text is now |
-| `conformance/` | [Tests](conformance/README.md) for programs that check an Original by draft 4. They cover the checking rules, not writing, bundles or websites |
+| `conformance/` | [Tests](conformance/README.md) for programs that read or write Originals by draft 4 |
 | `vectors/` | Test vectors for draft 3. There are none for draft 4 yet |
 
 ## Editing
