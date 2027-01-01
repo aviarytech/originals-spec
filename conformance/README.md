@@ -1,6 +1,11 @@
 # Tests for draft 4
 
-These tests check whether a program reads an Original the way [draft 4](../spec/originals.md) says. They cover the checking rules: the log, both signatures, the author's identity, a file that carries its log, and what counts on Bitcoin.
+These tests check whether a program reads and writes Originals the way [draft 4](../spec/originals.md) says.
+
+- **Reading:** the log, both signatures, the author's identity, a file that carries its log, bundles, a folder on a website, and what counts on Bitcoin.
+- **Writing:** signing an entry, putting a log on a file, making a bundle, and preparing an inscription.
+
+A program need not do all of this. What it does not offer is counted apart, and never as a pass.
 
 They change no rule. Where a test and the specification disagree, the specification is right and the test is a bug.
 
@@ -8,7 +13,7 @@ No released software passes them. The Originals SDK follows an earlier draft and
 
 ## Run them
 
-You need Node 20.19 or later, or [Bun](https://bun.sh), and a program that reads Originals.
+You need Node 20.19 or later, or [Bun](https://bun.sh), and a program that reads or writes Originals. The tests for websites start servers of their own on `127.0.0.1`. Those for the limits of a fetch wait for the time to run out, so they take about a minute.
 
 ```sh
 npm install
@@ -40,7 +45,7 @@ A pass here is not a security review, and says nothing about the rules in `not-c
 
 [`not-covered.json`](not-covered.json) lists every rule without a case, and the rules of which only a part has one (`part` names what is left out), each with the reason. The run checks that every numbered rule has a case or is listed. It cannot see that a part of a rule is missing.
 
-Where draft 4 leaves an answer open, a case accepts each answer that fits, or there is no case. In short: writing an Original, bundles, websites, wallets, and what an app shows to people.
+Where draft 4 leaves an answer open, a case accepts each answer that fits, or there is no case. In short: what an app shows to people, and what a wallet does.
 
 ## Test your program
 
@@ -52,15 +57,30 @@ The first line is `{"hello": true}`. Answer with what the program does:
 {"name": "my reader", "can": ["check"], "gives": ["result", "reason", "version"], "warnings": ["branches"]}
 ```
 
-`gives` and `warnings` list the members and warnings that the program reports. Leave out `gives` or `warnings` itself if the program reports everything in it. A check of anything that is not listed is counted as not made.
+`gives`, `warnings` and `tells` list what the program reports. Names in `gives` are the ones of the tables below, with a dot where a member is inside another, such as `author.did`, `bundle.files` or `shown.original`. `warnings` and `tells` hold names from their own tables. Leave one of the three out if the program reports everything in it. A check of anything that is not listed is counted as not made.
 
 Every other line is `{"call": "check", "with": [evidence]}`. Answer with a report, or with `{"error": "…"}`.
 
-A JavaScript program can instead export an adapter of its own: a function that returns `{ name, gives, warnings, check(evidence) }`, with bytes as `Uint8Array`.
+A JavaScript program can instead export an adapter of its own: a function that returns `{ name, gives, warnings, tells, check(evidence), … }`, with bytes as `Uint8Array`.
+
+`can` lists the functions that the program offers. Each is a call of its own, with the same form as `check`, and starts with nothing but what it is given: no connection, lookup or history of an earlier call.
+
+| Function | What it is asked to do |
+| --- | --- |
+| `check(evidence)` | check an Original, from the evidence alone |
+| `bundle(evidence)` | open a bundle and check what it holds |
+| `visit(evidence)` | fetch a folder from a website and check what it holds |
+| `folder(did)` | say where the folder for a `web` address is |
+| `serve(original)` | serve an Original's files as a website |
+| `document(entry)` | give the DID document of rule 3.7 |
+| `write(request)` | sign one entry |
+| `carry(request)` | put a log on a file |
+| `pack(request)` | make a bundle |
+| `inscribe(request)` | prepare the inscriptions for a log |
 
 ### The evidence
 
-Everything a reader may use. It must not fetch anything.
+Everything that `check` may use. It must not fetch anything.
 
 | Member | What it holds |
 | --- | --- |
@@ -111,12 +131,78 @@ A Bitcoin identity has no member of its own. Its versions are among `inscription
 
 The names of the report's members and warnings are this suite's own. The specification says what a reader must tell, not what to call it.
 
-An adapter may also offer `document(entry)`, which gives the DID document of rule 3.7. For a command, that is the line `{"call": "document", "with": [entry]}`, with `document` listed in `can`.
+`document(entry)` is given one entry, and answers with the DID document.
+
+### Bundles
+
+`bundle` is given the same evidence, with `bundle`, the bytes of a ZIP file, in place of `log`. It answers with the same report and these members.
+
+| Member | What it holds |
+| --- | --- |
+| `bundle.refused` | whether the bundle was refused, as 6.6 asks. Then `result` is `null` |
+| `bundle.files` | the status of each file, by its digest: the ones of `file.status`, or `missing` |
+
+`result` is also `null` when the bundle has no log. The files in the bundles here are stored or packed with deflate.
+
+### Websites
+
+`visit` is given the evidence with these members in place of `log`.
+
+| Member | What it holds |
+| --- | --- |
+| `address` | the address of the folder, which ends in `/` |
+| `fetch` | `false` when the person has turned fetching off |
+| `network` | the made-up internet of this case |
+
+No case needs a real website, and a program must not use one. `network` says how to reach the ones of the case:
+
+- `authority` is the one certificate authority to trust, in PEM.
+- `lookup` gives, for a name, what each lookup of it answers: a list of addresses for the first lookup, one for the second, and so on. The last one repeats. A name that is not there does not exist.
+- `connect` gives, for an address, the port on `127.0.0.1` where it is served. Connect there instead, after every check that the program makes of the address itself, and use the real name for TLS and for `Host`.
+
+The servers of a case note every connection and every request, so a case can see what a program did and not only what it says. They answer `GET` and `HEAD`, and a program may ask again for something that failed. The report is the one for a bundle, with `result` as `null` when no log was fetched, and with `author.confirmed`: whether the author's own website gave a history that holds the version the entry names (7.5).
+
+`folder` is given a `did:webvh` address and answers `{"url": "https://…/originals/"}`.
+
+`serve` is given `log`, `identity` and `files`, as bytes, and answers `{"url": "http://127.0.0.1:…/"}` with the folder's address. Add `"apart": true` if files are served from an address where nobody signs in, in place of a sandbox.
+
+### Writing
+
+Each of these answers `{"refused": "why"}` when the program will not do what it was asked. `tells` is a list of what the program tells the person, by the names below.
+
+`write` is given one change to sign, and answers with `log`, the bytes of the whole new log.
+
+| Member | What it holds |
+| --- | --- |
+| `log` | the log so far, or `null` for a new Original |
+| `author` | `did`, `history` (the bytes of a website identity's log, or `null`), `versionId` (its newest version) and `keys`. Each key has `id`, `type` (`Ed25519` or `ML-DSA-44`) and `seed`, 32 bytes |
+| `change` | any of `name`, `file` and `mediaType` together, `metadata`, `web`, `btc`, and `end: true`. A member with `null` is to be removed |
+| `copies` | other logs the author knows of |
+| `bitcoin` | what was read from Bitcoin, as in the evidence, or `null` |
+| `wallet` | `outputs`, a list of lists: the sats in each output of the author's wallet. Or `null` |
+
+It may also answer with `shown`, what the author is shown before signing (4.6): `original`, the identifier, and `changes`, the names of the members of the state that change, or `["end"]`.
+
+`carry` is given `file`, `mediaType` and `log`, and answers with `file`, the bytes with the log on them. Here the log counts as checked, because the request does not hold everything that a check needs. The same goes for `pack`.
+
+`pack` is given `log`, `identity` and `witness` (the bytes of the author's `did.jsonl` and `did-witness.json`, or `null`) and `files`, and answers with `bundle`, the bytes of a ZIP file. The suite reads files that are stored or packed with deflate, with or without ZIP64.
+
+`inscribe` is given `log`, `identities` (as in the evidence), `file` (or `null`), `bitcoin` and `wallet`, and answers with `inscriptions`, in the order to make them. Each has `sat`, `metaprotocol`, `contentType`, `metadata` (the list of pushes, each as bytes), `body` and `others`. Nothing is sent to Bitcoin. When nothing is left to inscribe, an empty list is as good as a refusal.
+
+| Name in `tells` | Rule |
+| --- | --- |
+| `name-a-sat-soon` | part 10: the log will soon be too long for one inscription, and names no sat |
+| `whole-history` | 6.1: the whole history goes along with the file |
+| `cost` | 8.10: what the inscription costs |
+| `public-for-good` | 8.10: everything inscribed is public for good |
+| `same-output` | 8.10: the same wallet output also holds the sat of the author's identity |
+
+The keys that a case hands out come from fixed seeds. Never use one for anything else.
 
 ## How the cases are made
 
-`lib/make.mjs` builds identities, logs, inscriptions and files from the rules. It never calls the program under test, and no expected result comes from a program's output. Before a run, its hash steps are tried on the first example that the specification prints. Each case is one good Original with one thing changed, where the rule allows that.
+`lib/make.mjs` builds identities, logs, inscriptions and files from the rules, `lib/zip.mjs` the bundles, and `lib/site.mjs` the websites. None of them calls the program under test, and no expected result comes from a program's output. What a program writes is read and compared with the rules by `lib/judge.mjs`. Before a run, its hash steps are tried on the first example that the specification prints. Each case is one good Original with one thing changed, where the rule allows that.
 
 Where a case holds several copies, histories or inscriptions, the same evidence is also given in another order, and the result must be the same (9.5).
 
-Keys come from fixed seeds and are worth nothing. The Bitcoin in the cases is made up. No case touches a network.
+Keys come from fixed seeds and are worth nothing. The Bitcoin in the cases is made up. No case leaves this computer.

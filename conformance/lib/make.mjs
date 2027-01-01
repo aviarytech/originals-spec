@@ -75,18 +75,20 @@ class Identity {
 /** A website identity: a did:webvh 1.0 log. */
 export class Website extends Identity {
   kind = 'website';
-  constructor({ keys = freshKeys(), domain = `a${labels}.example`, document = (d) => d, parameters = {}, update = edKey('update') } = {}) {
+  constructor({ keys = freshKeys(), domain = `a${labels}.example`, document = (d) => d, parameters = {}, update = edKey('update'), witnesses = 0 } = {}) {
     super();
-    this.update = update; this.use(keys);
+    this.update = update; this.use(keys); this.witnesses = Array.from({ length: witnesses }, () => edKey('witness'));
     const id = `did:webvh:{SCID}:${domain}`;
     const { scid, entry } = first({
       versionId: '{SCID}', versionTime: identityTime(),
-      parameters: { method: 'did:webvh:1.0', scid: '{SCID}', updateKeys: [this.update.multikey], portable: true, ...parameters },
+      parameters: { method: 'did:webvh:1.0', scid: '{SCID}', updateKeys: [this.update.multikey], portable: true, ...(witnesses ? { witness: { threshold: witnesses, witnesses: this.witnesses.map((k) => ({ id: `did:key:${k.multikey}` })) } } : {}), ...parameters },
       state: document(didDocument(id, keys)),
     }, (e) => this.seal(e));
     this.scid = scid; this.entries = [entry]; this.did = entry.state.id;
   }
   seal(e, k = this.update) { const vm = `did:key:${k.multikey}#${k.multikey}`; return [prove(k, e, vm, { created: e.versionTime })]; }
+  /** The approvals of every version, as did-witness.json holds them. */
+  witnessFile() { return this.entries.map(({ versionId, versionTime }) => ({ versionId, proof: this.witnesses.map((k) => prove(k, { versionId }, `did:key:${k.multikey}#${k.multikey}`, { created: versionTime })) })); }
   get address() { return this.entries?.at(-1).state.id ?? `did:webvh:${this.scid}`; }
   get versionId() { return this.entries.at(-1).versionId; }
   at(n) { return this.entries[n - 1].versionId; }
